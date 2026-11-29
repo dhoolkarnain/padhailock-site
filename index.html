@@ -1,0 +1,397 @@
+<!doctype html>
+<html lang="hi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="description" content="PadhaiLock: study mode for students' phones. Approved lectures only, distractions locked, calls always work. NEET, JEE, GATE, ESE, Boards. 6 Indian languages.">
+<meta name="theme-color" content="#1F3A5F">
+<link rel="apple-touch-icon" href="assets/apple-touch-icon.png">
+<link rel="icon" href="assets/favicon.ico" sizes="any">
+<link rel="manifest" href="site.webmanifest">
+<meta property="og:title" content="PadhaiLock">
+<meta property="og:description" content="फ़ोन वही, ध्यान पूरा। Study mode for NEET, JEE, GATE, ESE and board exam students.">
+<meta property="og:image" content="https://dhoolkarnain.github.io/padhailock-site/assets/og-image.png">
+<meta property="og:url" content="https://dhoolkarnain.github.io/padhailock-site/">
+<meta name="twitter:card" content="summary_large_image">
+<style>:root{padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}body{margin:0}img{max-width:100%}[hidden]{display:none!important}</style>
+</head>
+<body>
+<title>PadhaiLock</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A//www.w3.org/2000/svg%22%20viewBox%3D%220%200%20256%20256%22%20role%3D%22img%22%3E%3Ctitle%3EPadhaiLock%3C/title%3E%3Cpath%20d%3D%22M100%20100V78a28%2028%200%200%201%2056%200v22%22%20fill%3D%22none%22%20stroke%3D%22%23EBA524%22%20stroke-width%3D%2232%22%20stroke-linecap%3D%22round%22/%3E%3Cg%20fill%3D%22none%22%20stroke%3D%22%231F3A5F%22%20stroke-width%3D%2232%22%20stroke-linecap%3D%22round%22%20stroke-linejoin%3D%22round%22%3E%3Cpath%20d%3D%22M54%20114H202%22/%3E%3Cpath%20d%3D%22M80%20114v38c0%2020%2012%2030%2032%2030h62%22/%3E%3Cpath%20d%3D%22M174%20114V216%22/%3E%3C/g%3E%3C/svg%3E">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@600;800&family=Mukta:wght@400;500;700&family=Noto+Sans+Bengali:wght@400;700&family=Noto+Sans+Tamil:wght@400;700&family=Noto+Sans+Telugu:wght@400;700&display=swap">
+<style>
+/* Layout: one calm reading column; a navy "study time" band carries the video, a gold strip carries the call to action. */
+:root{
+  --ink:#16243A; --paper:#F6F3EC; --card:#FFFFFF; --navy:#1F3A5F; --gold:#F2B134; --muted:#5B6678; --line:#E2DCCD; --ok:#1D6B33; --bad:#B3261E;
+  --on-navy:#FFFFFF;
+  --display:'Baloo 2','Noto Sans Bengali','Noto Sans Tamil','Noto Sans Telugu','Nirmala UI',system-ui,sans-serif; --body:'Mukta','Noto Sans Bengali','Noto Sans Tamil','Noto Sans Telugu','Nirmala UI',system-ui,sans-serif;
+}
+@media (prefers-color-scheme: dark){:root:not([data-theme="light"]){
+  --ink:#ECE8DF; --paper:#11161F; --card:#1A2130; --navy:#1A3456; --gold:#F2B134; --muted:#A3ABB8; --line:#2A3345; --ok:#6FD08C; --bad:#FF8A80; color-scheme:dark}}
+:root[data-theme="dark"]{--ink:#ECE8DF; --paper:#11161F; --card:#1A2130; --navy:#1A3456; --gold:#F2B134; --muted:#A3ABB8; --line:#2A3345; --ok:#6FD08C; --bad:#FF8A80; color-scheme:dark}
+
+/* Padding and borders count inside every width (form fields were 27px too wide). */
+*,*::before,*::after{box-sizing:border-box}
+body{background:var(--paper);color:var(--ink);font:400 18px/1.6 var(--body)}
+.wrap{max-width:1040px;margin:0 auto;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px))}
+h1,h2,h3{font-family:var(--display);line-height:1.15;text-wrap:balance;margin:0}
+p{margin:0}
+a{color:inherit}
+:focus-visible{outline:3px solid var(--gold);outline-offset:2px}
+
+header.top{padding-block:20px}
+.toprow{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}
+.langpick{display:flex;align-items:center;gap:6px;font-weight:700}
+.langpick select{width:auto;padding:6px 10px;border-radius:999px;border:1.5px solid var(--line);background:var(--card);color:var(--ink);font:500 16px var(--body)}
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}
+.brand{display:flex;align-items:center;gap:10px;font-family:var(--display);font-weight:800;font-size:24px}
+.mark{width:40px;height:40px;flex:none;color:var(--navy)}
+:root[data-theme="dark"] .mark{color:#fff}
+@media (prefers-color-scheme: dark){:root:not([data-theme="light"]) .mark{color:#fff}}
+
+.hero{display:grid;grid-template-columns:1.1fr .9fr;gap:40px;align-items:center;padding-block:28px 48px}
+.hero>*{min-width:0}
+.eyebrow{font-weight:700;letter-spacing:.08em;text-transform:uppercase;font-size:13px;color:var(--muted)}
+.hero h1{font-size:clamp(40px,6vw,64px);font-weight:800;margin-top:8px}
+.hero h1 em{font-style:normal;background:linear-gradient(transparent 62%,var(--gold) 62%);padding:0 4px}
+.lede{font-size:20px;color:var(--muted);margin-top:16px;max-width:34ch}
+.ctas{display:flex;flex-wrap:wrap;gap:12px;margin-top:24px}
+.btn{display:inline-flex;align-items:center;gap:8px;border-radius:999px;padding:12px 22px;font:700 17px var(--body);border:0;cursor:pointer;text-decoration:none}
+.btn.primary{background:var(--gold);color:#16243A}
+.btn.ghost{background:transparent;color:var(--ink);border:2px solid var(--line)}
+.stores{display:flex;flex-wrap:wrap;gap:10px;margin-top:18px}
+.store{display:flex;align-items:center;gap:10px;border:1.5px solid var(--line);border-radius:12px;padding:8px 14px;background:var(--card);opacity:.9}
+.testapk{display:flex;flex-direction:column;gap:6px;margin-top:14px;max-width:100%}
+.testapk .btn{align-self:flex-start;font-size:15px;padding:8px 16px;border-style:dashed}
+.testapk small{color:var(--muted);font-size:13px;overflow-wrap:anywhere}
+.store svg{width:22px;height:22px;flex:none}
+.store small{display:block;font-size:11px;color:var(--muted);line-height:1.2}
+.store b{display:block;font-size:15px;line-height:1.2}
+.soon{font-size:12px;font-weight:700;background:var(--gold);color:#16243A;border-radius:999px;padding:1px 8px;margin-left:4px}
+
+.timetable{background:var(--card);border:1.5px solid var(--line);border-radius:18px;padding:20px}
+.timetable h3{font-size:18px}
+.slot{display:grid;grid-template-columns:72px 1fr auto;gap:12px;align-items:center;padding:10px 0;border-top:1px dashed var(--line);font-variant-numeric:tabular-nums}
+.slot:first-of-type{border-top:0}
+.slot time{font-weight:700}
+.tagpill{font-size:13px;font-weight:700;border-radius:999px;padding:2px 10px}
+.t-lock{background:var(--navy);color:var(--on-navy)}
+.t-free{background:transparent;border:1.5px solid var(--line);color:var(--muted)}
+
+.band{background:var(--navy);color:var(--on-navy);padding-block:56px}
+.band h2{font-size:clamp(28px,4vw,40px)}
+.band p.sub{opacity:.8;margin-top:8px}
+.video{margin-top:24px;border-radius:18px;overflow:hidden;background:#000;aspect-ratio:16/9;max-width:100%}
+.video video{width:100%;height:100%;display:block}
+
+section.block{padding-block:56px}
+.block h2{font-size:clamp(28px,4vw,40px)}
+.grid3{display:grid;grid-template-columns:repeat(3,1fr);gap:20px;margin-top:24px}
+.grid3>*{min-width:0}
+.pain{padding-top:16px;border-top:3px solid var(--ink)}
+.pain h3{font-size:22px}
+.pain p{color:var(--muted);margin-top:6px}
+
+.how{display:grid;grid-template-columns:repeat(2,1fr);gap:16px;margin-top:24px}
+.how>*{min-width:0}
+.feat{background:var(--card);border:1.5px solid var(--line);border-radius:16px;padding:18px}
+.feat h3{font-size:20px}
+.feat p{color:var(--muted);margin-top:4px}
+
+.promise{display:flex;flex-wrap:wrap;gap:10px;margin-top:20px}
+.promise span{border:1.5px solid var(--line);border-radius:999px;padding:6px 14px;font-weight:500}
+
+.join{background:var(--gold);color:#16243A;padding-block:56px}
+.join .inner{display:grid;grid-template-columns:.9fr 1.1fr;gap:32px;align-items:start}
+.join .inner>*{min-width:0}
+.join h2{font-size:clamp(30px,4vw,44px)}
+form{background:#FFFDF7;border-radius:18px;padding:22px;display:grid;gap:14px;color:#16243A}
+label{display:grid;gap:4px;font-weight:700;font-size:15px}
+input,select,textarea{min-width:0;max-width:100%;font:400 17px var(--body);padding:10px 12px;border-radius:10px;border:1.5px solid #D9CFB8;background:#fff;color:#16243A;width:100%}
+.roles{display:flex;flex-wrap:wrap;gap:8px}
+.roles label{display:flex;align-items:center;gap:6px;font-weight:500;border:1.5px solid #D9CFB8;border-radius:999px;padding:6px 12px;cursor:pointer}
+.roles input{width:auto}
+.consent{display:flex;gap:10px;align-items:flex-start;font-weight:400;font-size:14px}
+.consent input{width:auto;margin-top:5px}
+.msg{font-weight:700;font-size:15px}
+.msg.ok{color:#1D6B33}.msg.err{color:#B3261E}
+.fallback{background:#FFFDF7;border-radius:18px;padding:22px;color:#16243A}
+.copyrow{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-top:10px}
+.copyrow code{font-size:17px;background:#F3EAD3;border-radius:8px;padding:6px 10px;user-select:all}
+
+.owner{margin-top:24px;overflow-x:auto}
+.owner table{border-collapse:collapse;width:100%;font-size:15px;background:#FFFDF7;border-radius:12px;color:#16243A}
+.owner th,.owner td{text-align:left;padding:8px 10px;border-bottom:1px solid #E6DCC4}
+
+footer{padding-block:32px;color:var(--muted);font-size:15px}
+footer .row{display:flex;flex-wrap:wrap;gap:16px;justify-content:space-between}
+
+/* Long words (Tamil, Telugu, German-style compounds) may break inside the word only when nothing else fits. */
+h1,h2,h3,.lede,.store b,.pain p,.feat p,.join p,label span,.msg,.slot span,.promise span,code,.fallback p,footer span{overflow-wrap:anywhere;hyphens:auto}
+.promise span,.copyrow code{max-width:100%;min-width:0}
+.video,.video video,form,input,select,.timetable{max-width:100%}
+/* Very small screens: older phones, Fold cover screens, watches. */
+@media (max-width:340px){
+  body{font-size:16px}
+  .hero h1{font-size:30px}
+  .band h2,.block h2,.join h2{font-size:24px}
+  .pain h3,.feat h3{font-size:19px}
+  .btn{padding:10px 16px;font-size:16px}
+  .langpick select{font-size:14px;padding:5px 8px}
+  .roles label{padding:5px 10px}
+}
+/* Short landscape phones: don't let the hero eat the whole screen. */
+@media (max-height:480px) and (orientation:landscape){.hero{padding-block:12px 28px}.band,section.block,.join{padding-block:32px}}
+@media (min-width:1400px){.wrap{max-width:1180px}.hero h1{font-size:72px}}
+@media (min-width:761px) and (max-width:1024px){.hero{grid-template-columns:1fr;gap:28px}.timetable{max-width:560px}.how{grid-template-columns:1fr 1fr}}
+@media (max-width:420px){
+  body{font-size:17px}
+  .hero{padding-block:16px 36px}
+  .hero h1{font-size:36px}
+  .lede{font-size:18px}
+  .ctas .btn{flex:1 1 100%;justify-content:center}
+  .store{flex:1 1 100%}
+  .slot{grid-template-columns:64px 1fr;row-gap:4px}
+  .slot .tagpill{grid-column:2;justify-self:start}
+  .band,section.block,.join{padding-block:40px}
+  form{padding:16px}
+  .brand{font-size:20px}.mark{width:34px;height:34px}
+}
+@media (max-width:760px){
+  .hero,.join .inner{grid-template-columns:1fr}
+  .grid3,.how{grid-template-columns:1fr}
+}
+@media (prefers-reduced-motion:no-preference){.btn{transition:transform .15s}.btn:hover{transform:translateY(-1px)}}
+</style>
+
+<header class="top"><div class="wrap toprow">
+  <div class="brand"><svg class="mark" aria-hidden="true" focusable="false" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256" role="img"><path d="M100 98V76a28 28 0 0 1 56 0v22" fill="none" stroke="#EBA524" stroke-width="26" stroke-linecap="round" stroke-linejoin="round"/><g fill="none" stroke="currentColor" stroke-width="26" stroke-linecap="round" stroke-linejoin="round"><path d="M48 112H208"/><path d="M78 112v42c0 18 12 28 30 28h68"/><path d="M176 112V218"/></g></svg>PadhaiLock</div>
+  <label class="langpick" for="lang"><span aria-hidden="true">🌐</span><span class="sr" data-i="lang_label">भाषा</span>
+    <select id="lang">
+      <option value="hi">हिन्दी</option><option value="en">English</option><option value="bn">বাংলা</option>
+      <option value="mr">मराठी</option><option value="ta">தமிழ்</option><option value="te">తెలుగు</option>
+    </select>
+  </label>
+</div></header>
+
+<main>
+<div class="wrap hero">
+  <div>
+    <div class="eyebrow" data-i="eyebrow">NEET • JEE • GATE • ESE • बोर्ड परीक्षा</div>
+    <h1 data-ih="h1">फ़ोन वही, <em>ध्यान पूरा</em></h1>
+    <p class="lede" data-i="lede">पढ़ाई के समय फ़ोन पर सिर्फ़ मंज़ूर लेक्चर चलें। Shorts, रिकमेंडेशन, Instagram और गेम लॉक रहें। कॉल हमेशा चालू रहें।</p>
+    <div class="ctas">
+      <a class="btn primary" href="#waitlist" data-i="cta_join">वेटलिस्ट जॉइन करें</a>
+      <a class="btn ghost" href="#demo" data-i="cta_demo">▶ 30 सेकंड का डेमो</a>
+    </div>
+    <div class="stores" aria-label="App downloads">
+      <div class="store" aria-label="Google Play: coming soon">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path fill="#34A853" d="M3.6 2.3 13.4 12l-9.8 9.7c-.4-.2-.6-.6-.6-1.1V3.4c0-.5.2-.9.6-1.1z"/><path fill="#FBBC04" d="m16.7 15.3-3.3-3.3 3.3-3.3 3.8 2.2c1.1.6 1.1 1.6 0 2.2z"/><path fill="#EA4335" d="M13.4 12 3.6 21.7c.4.2.9.2 1.4-.1l11.7-6.3z"/><path fill="#4285F4" d="M16.7 8.7 5 2.4c-.5-.3-1-.3-1.4-.1L13.4 12z"/></svg>
+        <span><small>Android</small><b>Google Play <span class="soon" data-i="soon">जल्द</span></b></span>
+      </div>
+      <div class="store" aria-label="App Store: coming soon">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M16.4 12.6c0-2.4 2-3.5 2-3.6-1.1-1.6-2.8-1.8-3.4-1.8-1.4-.1-2.8.9-3.5.9s-1.8-.9-3-.8c-1.6 0-3 .9-3.8 2.3-1.6 2.8-.4 7 1.2 9.3.8 1.1 1.7 2.4 2.9 2.3 1.2 0 1.6-.7 3-.7s1.8.7 3 .7c1.3 0 2.1-1.1 2.8-2.3.9-1.3 1.3-2.6 1.3-2.6s-2.5-1-2.5-3.7zM14.2 5.6c.6-.8 1.1-1.9 1-3-1 0-2.1.6-2.8 1.4-.6.7-1.2 1.8-1 2.9 1.1.1 2.1-.5 2.8-1.3z"/></svg>
+        <span><small>iPhone</small><b>App Store <span class="soon" data-i="soon">जल्द</span></b></span>
+      </div>
+    </div>
+  </div>
+
+  <aside class="timetable" aria-label="Example study schedule">
+    <h3 data-i="tt_title">आज का टाइमटेबल (उदाहरण)</h3>
+    <div class="slot"><time>7:00 AM</time><span>GATE – Signals &amp; Systems PYQs</span><span class="tagpill t-lock" data-i="tt_lock">🔒 लॉक</span></div>
+    <div class="slot"><time>4:00 PM</time><span>Physics – Laws of Motion</span><span class="tagpill t-lock" data-i="tt_lock">🔒 लॉक</span></div>
+    <div class="slot"><time>5:30 PM</time><span data-i="tt_break">ब्रेक – खेलो, बात करो</span><span class="tagpill t-free" data-i="tt_free">फ़्री</span></div>
+    <div class="slot"><time>6:00 PM</time><span>ESE – Engineering Maths</span><span class="tagpill t-lock" data-i="tt_lock">🔒 लॉक</span></div>
+    <div class="slot"><time>8:00 PM</time><span data-i="tt_evening">बाकी शाम फ़्री</span><span class="tagpill t-free" data-i="tt_free">फ़्री</span></div>
+  </aside>
+</div>
+
+<section class="band" id="demo"><div class="wrap">
+  <h2 data-i="demo_h">एक घंटे का लेक्चर, तीन घंटे का फ़ोन</h2>
+  <p class="sub" data-i="demo_sub">30 सेकंड में देखिए: हर रोज़ की कहानी, और PadhaiLock उसे कैसे बदलता है।</p>
+  <div class="video"><video id="demoVideo" controls preload="metadata" playsinline poster="padhailock-poster.jpg">
+    <source src="padhailock-demo.mp4" type="video/mp4">
+  </video></div>
+  <p class="sub" style="font-size:14px;margin-top:10px" data-i="demo_lang">वीडियो हिन्दी में है। दूसरी भाषाओं में वीडियो जल्द आएँगे।</p>
+</div></section>
+
+<section class="block"><div class="wrap">
+  <h2 data-i="pain_h">समस्या आपको पता है</h2>
+  <div class="grid3">
+    <div class="pain"><h3 data-i="p1_h">“बस 5 मिनट…”</h3><p data-i="p1">लेक्चर YouTube पर है, और ठीक उसके नीचे Shorts। एक स्वाइप, और एक घंटा गायब।</p></div>
+    <div class="pain"><h3 data-i="p2_h">Family Link काफ़ी नहीं</h3><p data-i="p2">पूरा YouTube बंद कर सकते हैं, पर “सिर्फ़ यह प्लेलिस्ट चले” ऐसा नहीं कर सकते।</p></div>
+    <div class="pain"><h3 data-i="p3_h">GATE/ESE की लंबी तैयारी</h3><p data-i="p3">ड्रॉपर और कामकाजी उम्मीदवार अकेले पढ़ते हैं। 18+ छात्र खुद अपना लॉक और टाइमटेबल सेट कर सकते हैं।</p></div>
+  </div>
+</div></section>
+
+<section class="block" style="padding-top:0"><div class="wrap">
+  <h2 data-i="how_h">PadhaiLock क्या करता है</h2>
+  <div class="how">
+    <div class="feat"><h3 data-i="f1_h">सिर्फ़ मंज़ूर लेक्चर</h3><p data-i="f1">YouTube वीडियो और प्लेलिस्ट YouTube के अपने प्लेयर में चलते हैं। Shorts, कमेंट और “Up next” नहीं।</p></div>
+    <div class="feat"><h3 data-i="f2_h">टाइमटेबल से लॉक</h3><p data-i="f2">पढ़ाई के समय बाकी ऐप्स पर “Back to study!” स्क्रीन। PW, Unacademy, Made Easy, Zoom जैसे ऐप आप चुनें।</p></div>
+    <div class="feat"><h3 data-i="f3_h">खुद से फ़ोकस मोड</h3><p data-i="f3">छात्र खुद 30–120 मिनट का फ़ोकस शुरू करे। बीच में खोलने के लिए PIN चाहिए।</p></div>
+    <div class="feat"><h3 data-i="f4_h">6 भाषाएँ, WhatsApp रिपोर्ट</h3><p data-i="f4">ऐप हिन्दी, English, বাংলা, मराठी, தமிழ், తెలుగు में। कितनी पढ़ाई हुई, रिपोर्ट WhatsApp पर, और छात्र भी वही रिपोर्ट देख सकता है।</p></div>
+  </div>
+  <div class="promise" aria-label="Our promises">
+    <span data-i="pr1">📞 कॉल हमेशा चालू</span><span data-i="pr2">👀 कुछ भी छुपा नहीं</span><span data-i="pr3">📱 डेटा फ़ोन पर ही</span><span data-i="pr4">🚫 कोई विज्ञापन या ट्रैकिंग नहीं</span>
+  </div>
+</div></section>
+
+<section class="join" id="waitlist"><div class="wrap inner">
+  <div>
+    <h2 data-i="join_h">पहले 500 परिवारों को 3 महीने मुफ़्त</h2>
+    <p style="margin-top:10px" data-i="join_p">Android ऐप टेस्टिंग में है, iPhone ऐप जल्द आएगा। वेटलिस्ट जॉइन करें, लॉन्च होते ही हम आपको सबसे पहले बताएँगे।</p>
+    <p style="margin-top:10px;font-size:15px" data-i="join_coach">कोचिंग इंस्टिट्यूट? “Coaching” चुनें। हम आपके छात्रों के लिए पायलट सेट करेंगे।</p>
+  </div>
+
+  <div>
+    <form id="wl" novalidate>
+      <label for="wl-name"><span data-i="f_name">नाम</span><input id="wl-name" name="name" autocomplete="name" required maxlength="80" placeholder="जैसे: सुनीता शर्मा" data-ph="ph_name"></label>
+      <label for="wl-contact"><span data-i="f_contact">WhatsApp नंबर या ईमेल</span><input id="wl-contact" name="contact" required maxlength="120" placeholder="98xxxxxx10 या you@gmail.com" data-ph="ph_contact"></label>
+      <div>
+        <div style="font-weight:700;font-size:15px;margin-bottom:6px" data-i="f_role">आप कौन हैं?</div>
+        <div class="roles">
+          <label for="r-parent"><input type="radio" id="r-parent" name="role" value="parent" checked> <span data-i="r_parent">माता/पिता</span></label>
+          <label for="r-student"><input type="radio" id="r-student" name="role" value="student"> <span data-i="r_student">छात्र (18+)</span></label>
+          <label for="r-coaching"><input type="radio" id="r-coaching" name="role" value="coaching"> Coaching</label>
+        </div>
+      </div>
+      <label for="wl-exam"><span data-i="f_exam">परीक्षा</span>
+        <select id="wl-exam" name="exam">
+          <option value="NEET">NEET</option><option value="JEE">JEE</option><option value="GATE">GATE</option>
+          <option value="ESE">ESE</option><option value="Boards" data-i="ex_boards">बोर्ड परीक्षा</option><option value="Other" data-i="ex_other">अन्य</option>
+        </select>
+      </label>
+      <label for="wl-city"><span data-i="f_city">शहर</span><input id="wl-city" name="city" maxlength="60" placeholder="जैसे: पटना" data-ph="ph_city"></label>
+      <label class="consent" for="wl-consent"><input type="checkbox" id="wl-consent" required><span data-i="f_consent">मैं सहमत हूँ कि PadhaiLock मेरा नाम और नंबर/ईमेल सिर्फ़ लॉन्च की सूचना देने के लिए रखे। कभी भी हटवाने के लिए padhailock@yahoo.com पर लिखें।</span></label>
+      <button class="btn primary" type="submit" id="wl-submit" style="justify-self:start;background:#16243A;color:#fff" data-i="cta_join">वेटलिस्ट जॉइन करें</button>
+      <div class="msg" id="wl-msg" role="status" aria-live="polite"></div>
+    </form>
+
+    <div class="fallback" id="fallback" hidden>
+      <b data-i="fb_h">यहाँ से साइन-अप नहीं हो पा रहा?</b>
+      <p style="margin-top:6px" data-i="fb_p">अपना नाम, शहर और “Waitlist” लिखकर हमें ईमेल करें:</p>
+      <div class="copyrow"><code id="mail">padhailock@yahoo.com</code><button class="btn ghost" type="button" id="copyMail" style="padding:6px 14px" data-i="copy">कॉपी करें</button></div>
+    </div>
+
+    <div class="owner" id="owner" hidden>
+      <h3 style="margin-bottom:8px"><span data-i="own_h">वेटलिस्ट (सिर्फ़ आपको दिखती है)</span> · <span id="owner-count">0</span></h3>
+      <table><thead><tr><th data-i="f_name">नाम</th><th data-i="th_contact">संपर्क</th><th data-i="th_role">भूमिका</th><th data-i="f_exam">परीक्षा</th><th data-i="f_city">शहर</th><th data-i="th_when">कब</th></tr></thead><tbody id="owner-rows"></tbody></table>
+    </div>
+  </div>
+</div></section>
+</main>
+
+<footer><div class="wrap row">
+  <span>© 2026 PadhaiLock · IIT Kharagpur</span>
+  <span><span data-i="contact">संपर्क</span>: padhailock@yahoo.com</span>
+</div></footer>
+
+<script>
+var I18N = {
+ en:{lang_label:"Language",test_apk:"🧪 Test build: download Android APK",test_note:"Temporary test build for Android 8+. Allow “install unknown apps” when asked.",eyebrow:"NEET • JEE • GATE • ESE • Board exams",h1:"Same phone, <em>full focus</em>",lede:"During study time the phone plays only approved lectures. Shorts, recommendations, Instagram and games stay locked. Calls always work.",cta_join:"Join the waitlist",cta_demo:"▶ 30-second demo",soon:"Soon",tt_title:"Today's timetable (example)",tt_lock:"🔒 Locked",tt_break:"Break – play, talk",tt_free:"Free",tt_evening:"Rest of the evening free",demo_h:"A one-hour lecture, three hours on the phone",demo_sub:"Watch in 30 seconds: an everyday story, and how PadhaiLock changes it.",demo_lang:"The video is in Hindi. Videos in other languages are coming soon.",pain_h:"You know the problem",p1_h:"“Just 5 minutes…”",p1:"The lecture is on YouTube, and Shorts sit right below it. One swipe and an hour is gone.",p2_h:"Family Link isn't enough",p2:"It can block all of YouTube, but it can't say “only this playlist”.",p3_h:"Long GATE/ESE preparation",p3:"Droppers and working aspirants study alone. Students 18+ can set their own lock and timetable.",how_h:"What PadhaiLock does",f1_h:"Approved lectures only",f1:"YouTube videos and playlists play in YouTube's own player. No Shorts, comments or “Up next”.",f2_h:"Timetable lock",f2:"During study time other apps show a “Back to study!” screen. You choose apps like PW, Unacademy, Made Easy or Zoom.",f3_h:"Self-started focus",f3:"Students start a 30–120 minute focus session themselves. Ending it early needs the PIN.",f4_h:"6 languages, WhatsApp report",f4:"The app works in हिन्दी, English, বাংলা, मराठी, தமிழ், తెలుగు. A study report goes to WhatsApp, and the student sees the same report.",pr1:"📞 Calls always work",pr2:"👀 Nothing hidden",pr3:"📱 Data stays on the phone",pr4:"🚫 No ads or tracking",join_h:"3 months free for the first 500 families",join_p:"The Android app is in testing and the iPhone app is coming soon. Join the waitlist and we'll tell you first when it launches.",join_coach:"Coaching institute? Choose “Coaching” and we'll set up a pilot for your students.",f_name:"Name",ph_name:"e.g. Sunita Sharma",f_contact:"WhatsApp number or email",ph_contact:"98xxxxxx10 or you@gmail.com",f_role:"Who are you?",r_parent:"Parent",r_student:"Student (18+)",f_exam:"Exam",ex_boards:"Board exams",ex_other:"Other",f_city:"City",ph_city:"e.g. Patna",f_consent:"I agree that PadhaiLock keeps my name and number/email only to tell me about the launch. Write to padhailock@yahoo.com to remove it at any time.",fb_h:"Can't sign up here?",fb_p:"Email us your name, city and “Waitlist”:",copy:"Copy",copied:"Copied",own_h:"Waitlist (visible only to you)",th_contact:"Contact",th_role:"Role",th_when:"When",contact:"Contact",m_name:"Please enter your name.",m_contact:"Please enter a valid WhatsApp number (10 digits) or email.",m_consent:"Tick the consent box to continue.",m_unavail:"Sign-up isn't available here. Please use the email below.",m_sending:"Sending…",m_done:"You're on the waitlist! We'll tell you first at launch. 🙏",m_already:"You're already on the waitlist. Thank you! 🙏",m_update:"Update my details",m_denied:"Sign-up isn't allowed here. Please use the email below.",m_fail:"Couldn't save right now. Please try again in a little while.",m_empty:"No sign-ups yet."},
+ bn:{lang_label:"ভাষা",test_apk:"🧪 টেস্ট বিল্ড: Android APK ডাউনলোড",test_note:"Android 8+ এর জন্য অস্থায়ী টেস্ট বিল্ড। জিজ্ঞেস করলে “install unknown apps” অনুমতি দিন।",eyebrow:"NEET • JEE • GATE • ESE • বোর্ড পরীক্ষা",h1:"একই ফোন, <em>পূর্ণ মনোযোগ</em>",lede:"পড়ার সময় ফোনে শুধু অনুমোদিত লেকচার চলবে। Shorts, সাজেশন, Instagram ও গেম লক থাকবে। কল সবসময় চালু।",cta_join:"ওয়েটলিস্টে যোগ দিন",cta_demo:"▶ ৩০ সেকেন্ডের ডেমো",soon:"শীঘ্রই",tt_title:"আজকের রুটিন (উদাহরণ)",tt_lock:"🔒 লক",tt_break:"বিরতি – খেলো, গল্প করো",tt_free:"ফ্রি",tt_evening:"বাকি সন্ধ্যা ফ্রি",demo_h:"এক ঘণ্টার লেকচার, তিন ঘণ্টা ফোনে",demo_sub:"৩০ সেকেন্ডে দেখুন: রোজকার গল্প, আর PadhaiLock কীভাবে তা বদলায়।",demo_lang:"ভিডিওটি হিন্দিতে। অন্য ভাষার ভিডিও শীঘ্রই আসছে।",pain_h:"সমস্যাটা আপনি জানেন",p1_h:"“আর ৫ মিনিট…”",p1:"লেকচার YouTube-এ, ঠিক নিচেই Shorts। এক সোয়াইপে এক ঘণ্টা উধাও।",p2_h:"Family Link যথেষ্ট নয়",p2:"পুরো YouTube বন্ধ করা যায়, কিন্তু “শুধু এই প্লেলিস্ট” বলা যায় না।",p3_h:"GATE/ESE-এর দীর্ঘ প্রস্তুতি",p3:"ড্রপার ও চাকরিজীবী পরীক্ষার্থীরা একা পড়েন। ১৮+ ছাত্রছাত্রীরা নিজেরাই লক ও রুটিন সেট করতে পারেন।",how_h:"PadhaiLock কী করে",f1_h:"শুধু অনুমোদিত লেকচার",f1:"YouTube ভিডিও ও প্লেলিস্ট YouTube-এর নিজস্ব প্লেয়ারে চলে। Shorts, কমেন্ট বা “Up next” নেই।",f2_h:"রুটিন অনুযায়ী লক",f2:"পড়ার সময় অন্য অ্যাপে “Back to study!” স্ক্রিন। PW, Unacademy, Made Easy, Zoom-এর মতো অ্যাপ আপনি বেছে নিন।",f3_h:"নিজে থেকে ফোকাস",f3:"ছাত্র/ছাত্রী নিজেই ৩০–১২০ মিনিটের ফোকাস শুরু করে। আগে শেষ করতে PIN লাগে।",f4_h:"৬টি ভাষা, WhatsApp রিপোর্ট",f4:"অ্যাপটি হিন্দি, English, বাংলা, মরাঠি, তামিল, তেলুগুতে চলে। পড়ার রিপোর্ট WhatsApp-এ যায়, ছাত্র/ছাত্রীও একই রিপোর্ট দেখে।",pr1:"📞 কল সবসময় চালু",pr2:"👀 কিছুই লুকানো নয়",pr3:"📱 তথ্য ফোনেই থাকে",pr4:"🚫 কোনো বিজ্ঞাপন বা ট্র্যাকিং নেই",join_h:"প্রথম ৫০০ পরিবারের জন্য ৩ মাস ফ্রি",join_p:"Android অ্যাপ টেস্টিং-এ আছে, iPhone অ্যাপ শীঘ্রই আসছে। ওয়েটলিস্টে যোগ দিন, লঞ্চ হলেই আগে জানাব।",join_coach:"কোচিং প্রতিষ্ঠান? “Coaching” বেছে নিন, আমরা আপনার ছাত্রছাত্রীদের জন্য পাইলট সেট করব।",f_name:"নাম",ph_name:"যেমন: সুনীতা দাস",f_contact:"WhatsApp নম্বর বা ইমেল",ph_contact:"98xxxxxx10 বা you@gmail.com",f_role:"আপনি কে?",r_parent:"অভিভাবক",r_student:"ছাত্র/ছাত্রী (১৮+)",f_exam:"পরীক্ষা",ex_boards:"বোর্ড পরীক্ষা",ex_other:"অন্যান্য",f_city:"শহর",ph_city:"যেমন: কলকাতা",f_consent:"আমি সম্মত যে PadhaiLock শুধু লঞ্চের খবর দিতে আমার নাম ও নম্বর/ইমেল রাখবে। মুছতে যেকোনো সময় padhailock@yahoo.com-এ লিখুন।",fb_h:"এখান থেকে সাইন-আপ হচ্ছে না?",fb_p:"আপনার নাম, শহর আর “Waitlist” লিখে আমাদের ইমেল করুন:",copy:"কপি",copied:"কপি হয়েছে",own_h:"ওয়েটলিস্ট (শুধু আপনি দেখতে পান)",th_contact:"যোগাযোগ",th_role:"ভূমিকা",th_when:"কবে",contact:"যোগাযোগ",m_name:"আপনার নাম লিখুন।",m_contact:"সঠিক WhatsApp নম্বর (১০ সংখ্যা) বা ইমেল লিখুন।",m_consent:"এগোতে সম্মতির বাক্সে টিক দিন।",m_unavail:"এখান থেকে সাইন-আপ সম্ভব নয়। নিচের ইমেল ব্যবহার করুন।",m_sending:"পাঠানো হচ্ছে…",m_done:"আপনি ওয়েটলিস্টে আছেন! লঞ্চে আগে জানাব। 🙏",m_already:"আপনি আগেই ওয়েটলিস্টে আছেন। ধন্যবাদ! 🙏",m_update:"তথ্য আপডেট করুন",m_denied:"এখান থেকে সাইন-আপের অনুমতি নেই। নিচের ইমেল ব্যবহার করুন।",m_fail:"এখন সেভ হলো না। একটু পরে আবার চেষ্টা করুন।",m_empty:"এখনও কোনো সাইন-আপ নেই।"},
+ mr:{lang_label:"भाषा",test_apk:"🧪 टेस्ट बिल्ड: Android APK डाउनलोड",test_note:"Android 8+ साठी तात्पुरते टेस्ट बिल्ड. विचारल्यावर “install unknown apps” ला परवानगी द्या.",eyebrow:"NEET • JEE • GATE • ESE • बोर्ड परीक्षा",h1:"फोन तोच, <em>लक्ष पूर्ण</em>",lede:"अभ्यासाच्या वेळी फोनवर फक्त मंजूर लेक्चर चालतील. Shorts, सुचवण्या, Instagram आणि गेम्स लॉक राहतील. कॉल नेहमी चालू.",cta_join:"वेटलिस्टमध्ये सामील व्हा",cta_demo:"▶ 30 सेकंदांचा डेमो",soon:"लवकरच",tt_title:"आजचे वेळापत्रक (उदाहरण)",tt_lock:"🔒 लॉक",tt_break:"ब्रेक – खेळा, गप्पा मारा",tt_free:"मोकळा",tt_evening:"उरलेली संध्याकाळ मोकळी",demo_h:"एक तासाचे लेक्चर, तीन तास फोनवर",demo_sub:"30 सेकंदांत पाहा: रोजची गोष्ट, आणि PadhaiLock ती कशी बदलते.",demo_lang:"व्हिडिओ हिंदीत आहे. इतर भाषांतील व्हिडिओ लवकरच.",pain_h:"समस्या तुम्हाला माहीत आहे",p1_h:"“फक्त 5 मिनिटे…”",p1:"लेक्चर YouTube वर, आणि लगेच खाली Shorts. एक स्वाइप आणि एक तास गायब.",p2_h:"Family Link पुरेसे नाही",p2:"संपूर्ण YouTube बंद करता येते, पण “फक्त ही प्लेलिस्ट” असे सांगता येत नाही.",p3_h:"GATE/ESE ची दीर्घ तयारी",p3:"ड्रॉपर आणि नोकरी करणारे उमेदवार एकटे अभ्यास करतात. 18+ विद्यार्थी स्वतःचे लॉक आणि वेळापत्रक सेट करू शकतात.",how_h:"PadhaiLock काय करते",f1_h:"फक्त मंजूर लेक्चर",f1:"YouTube व्हिडिओ आणि प्लेलिस्ट YouTube च्या स्वतःच्या प्लेयरमध्ये चालतात. Shorts, कमेंट्स किंवा “Up next” नाही.",f2_h:"वेळापत्रकानुसार लॉक",f2:"अभ्यासाच्या वेळी इतर ॲप्सवर “Back to study!” स्क्रीन. PW, Unacademy, Made Easy, Zoom सारखी ॲप्स तुम्ही निवडा.",f3_h:"स्वतःहून फोकस",f3:"विद्यार्थी स्वतः 30–120 मिनिटांचा फोकस सुरू करतो. लवकर संपवण्यासाठी PIN लागतो.",f4_h:"6 भाषा, WhatsApp अहवाल",f4:"ॲप हिंदी, English, बांग्ला, मराठी, तमिळ, तेलुगूमध्ये. अभ्यासाचा अहवाल WhatsApp वर, आणि विद्यार्थीही तोच अहवाल पाहतो.",pr1:"📞 कॉल नेहमी चालू",pr2:"👀 काहीही लपवलेले नाही",pr3:"📱 डेटा फोनवरच",pr4:"🚫 जाहिराती किंवा ट्रॅकिंग नाही",join_h:"पहिल्या 500 कुटुंबांना 3 महिने मोफत",join_p:"Android ॲप टेस्टिंगमध्ये आहे, iPhone ॲप लवकरच. वेटलिस्टमध्ये सामील व्हा, लॉन्च होताच आधी कळवू.",join_coach:"कोचिंग संस्था? “Coaching” निवडा, आम्ही तुमच्या विद्यार्थ्यांसाठी पायलट सेट करू.",f_name:"नाव",ph_name:"उदा. सुनीता पाटील",f_contact:"WhatsApp नंबर किंवा ईमेल",ph_contact:"98xxxxxx10 किंवा you@gmail.com",f_role:"तुम्ही कोण आहात?",r_parent:"पालक",r_student:"विद्यार्थी (18+)",f_exam:"परीक्षा",ex_boards:"बोर्ड परीक्षा",ex_other:"इतर",f_city:"शहर",ph_city:"उदा. पुणे",f_consent:"PadhaiLock माझे नाव आणि नंबर/ईमेल फक्त लॉन्चची माहिती देण्यासाठी ठेवेल याला मी सहमत आहे. कधीही हटवण्यासाठी padhailock@yahoo.com वर लिहा.",fb_h:"इथून साइन-अप होत नाही?",fb_p:"तुमचे नाव, शहर आणि “Waitlist” लिहून आम्हाला ईमेल करा:",copy:"कॉपी",copied:"कॉपी झाले",own_h:"वेटलिस्ट (फक्त तुम्हाला दिसते)",th_contact:"संपर्क",th_role:"भूमिका",th_when:"केव्हा",contact:"संपर्क",m_name:"कृपया तुमचे नाव लिहा.",m_contact:"कृपया योग्य WhatsApp नंबर (10 अंक) किंवा ईमेल लिहा.",m_consent:"पुढे जाण्यासाठी संमतीच्या बॉक्सवर टिक करा.",m_unavail:"इथून साइन-अप उपलब्ध नाही. खालील ईमेल वापरा.",m_sending:"पाठवत आहोत…",m_done:"तुम्ही वेटलिस्टमध्ये आहात! लॉन्चला आधी कळवू. 🙏",m_already:"तुम्ही आधीच वेटलिस्टमध्ये आहात. धन्यवाद! 🙏",m_update:"माहिती अपडेट करा",m_denied:"इथून साइन-अपची परवानगी नाही. खालील ईमेल वापरा.",m_fail:"आत्ता सेव्ह झाले नाही. थोड्या वेळाने पुन्हा प्रयत्न करा.",m_empty:"अजून कोणतेही साइन-अप नाहीत."},
+ ta:{lang_label:"மொழி",test_apk:"🧪 சோதனைப் பதிப்பு: Android APK பதிவிறக்கம்",test_note:"Android 8+ க்கான தற்காலிக சோதனைப் பதிப்பு. கேட்கும்போது “install unknown apps” அனுமதிக்கவும்.",eyebrow:"NEET • JEE • GATE • ESE • பொதுத் தேர்வுகள்",h1:"அதே போன், <em>முழு கவனம்</em>",lede:"படிப்பு நேரத்தில் போனில் அனுமதிக்கப்பட்ட பாடங்கள் மட்டுமே ஓடும். Shorts, பரிந்துரைகள், Instagram, கேம்கள் பூட்டப்படும். அழைப்புகள் எப்போதும் இயங்கும்.",cta_join:"காத்திருப்புப் பட்டியலில் சேருங்கள்",cta_demo:"▶ 30 வினாடி டெமோ",soon:"விரைவில்",tt_title:"இன்றைய அட்டவணை (உதாரணம்)",tt_lock:"🔒 பூட்டு",tt_break:"இடைவேளை – விளையாடு, பேசு",tt_free:"ஓய்வு",tt_evening:"மீதி மாலை ஓய்வு",demo_h:"ஒரு மணி நேரப் பாடம், மூன்று மணி நேரம் போனில்",demo_sub:"30 வினாடிகளில் பாருங்கள்: அன்றாடக் கதை, PadhaiLock அதை எப்படி மாற்றுகிறது.",demo_lang:"வீடியோ இந்தியில் உள்ளது. மற்ற மொழி வீடியோக்கள் விரைவில்.",pain_h:"பிரச்சனை உங்களுக்குத் தெரியும்",p1_h:"“இன்னும் 5 நிமிடம்…”",p1:"பாடம் YouTube-இல், அதன் கீழேயே Shorts. ஒரு ஸ்வைப், ஒரு மணி நேரம் போய்விடும்.",p2_h:"Family Link போதாது",p2:"முழு YouTube-ஐயும் தடுக்கலாம், ஆனால் “இந்த பிளேலிஸ்ட் மட்டும்” என்று சொல்ல முடியாது.",p3_h:"நீண்ட GATE/ESE தயாரிப்பு",p3:"டிராப்பர்களும் வேலை செய்யும் தேர்வர்களும் தனியாகப் படிக்கிறார்கள். 18+ மாணவர்கள் தாங்களே பூட்டையும் அட்டவணையையும் அமைக்கலாம்.",how_h:"PadhaiLock என்ன செய்கிறது",f1_h:"அனுமதித்த பாடங்கள் மட்டும்",f1:"YouTube வீடியோக்களும் பிளேலிஸ்ட்களும் YouTube-இன் சொந்த பிளேயரில் ஓடும். Shorts, கருத்துகள், “Up next” இல்லை.",f2_h:"அட்டவணைப்படி பூட்டு",f2:"படிப்பு நேரத்தில் மற்ற ஆப்களில் “Back to study!” திரை. PW, Unacademy, Made Easy, Zoom போன்றவற்றை நீங்கள் தேர்ந்தெடுங்கள்.",f3_h:"தானே தொடங்கும் கவனம்",f3:"மாணவர் தானே 30–120 நிமிட கவன அமர்வைத் தொடங்கலாம். முன்பே முடிக்க PIN தேவை.",f4_h:"6 மொழிகள், WhatsApp அறிக்கை",f4:"ஆப் இந்தி, English, வங்காளம், மராத்தி, தமிழ், தெலுங்கில் இயங்கும். படிப்பு அறிக்கை WhatsApp-க்குச் செல்லும், மாணவரும் அதையே பார்க்கலாம்.",pr1:"📞 அழைப்புகள் எப்போதும் இயங்கும்",pr2:"👀 எதுவும் மறைக்கப்படவில்லை",pr3:"📱 தரவு போனிலேயே",pr4:"🚫 விளம்பரம் அல்லது கண்காணிப்பு இல்லை",join_h:"முதல் 500 குடும்பங்களுக்கு 3 மாதம் இலவசம்",join_p:"Android ஆப் சோதனையில் உள்ளது, iPhone ஆப் விரைவில். பட்டியலில் சேருங்கள், வெளியானதும் முதலில் சொல்வோம்.",join_coach:"கோச்சிங் நிறுவனமா? “Coaching” தேர்ந்தெடுங்கள், உங்கள் மாணவர்களுக்கு பைலட் அமைப்போம்.",f_name:"பெயர்",ph_name:"எ.கா. சுனிதா குமார்",f_contact:"WhatsApp எண் அல்லது மின்னஞ்சல்",ph_contact:"98xxxxxx10 அல்லது you@gmail.com",f_role:"நீங்கள் யார்?",r_parent:"பெற்றோர்",r_student:"மாணவர் (18+)",f_exam:"தேர்வு",ex_boards:"பொதுத் தேர்வுகள்",ex_other:"மற்றவை",f_city:"நகரம்",ph_city:"எ.கா. சென்னை",f_consent:"வெளியீடு பற்றி தெரிவிக்க மட்டுமே PadhaiLock என் பெயர், எண்/மின்னஞ்சலை வைத்திருக்கும் என்பதை ஒப்புக்கொள்கிறேன். நீக்க எப்போது வேண்டுமானாலும் padhailock@yahoo.com-க்கு எழுதுங்கள்.",fb_h:"இங்கிருந்து பதிவு செய்ய முடியவில்லையா?",fb_p:"உங்கள் பெயர், நகரம், “Waitlist” என்று எழுதி எங்களுக்கு மின்னஞ்சல் அனுப்புங்கள்:",copy:"நகலெடு",copied:"நகலெடுக்கப்பட்டது",own_h:"காத்திருப்புப் பட்டியல் (உங்களுக்கு மட்டும்)",th_contact:"தொடர்பு",th_role:"பங்கு",th_when:"எப்போது",contact:"தொடர்பு",m_name:"உங்கள் பெயரை உள்ளிடவும்.",m_contact:"சரியான WhatsApp எண் (10 இலக்கம்) அல்லது மின்னஞ்சலை உள்ளிடவும்.",m_consent:"தொடர ஒப்புதல் பெட்டியில் டிக் செய்யவும்.",m_unavail:"இங்கிருந்து பதிவு கிடைக்கவில்லை. கீழே உள்ள மின்னஞ்சலைப் பயன்படுத்துங்கள்.",m_sending:"அனுப்புகிறோம்…",m_done:"நீங்கள் பட்டியலில் உள்ளீர்கள்! வெளியீட்டில் முதலில் சொல்வோம். 🙏",m_already:"நீங்கள் ஏற்கனவே பட்டியலில் உள்ளீர்கள். நன்றி! 🙏",m_update:"விவரங்களைப் புதுப்பி",m_denied:"இங்கிருந்து பதிவுக்கு அனுமதி இல்லை. கீழே உள்ள மின்னஞ்சலைப் பயன்படுத்துங்கள்.",m_fail:"இப்போது சேமிக்க முடியவில்லை. சிறிது நேரம் கழித்து முயலுங்கள்.",m_empty:"இன்னும் பதிவுகள் இல்லை."},
+ te:{lang_label:"భాష",test_apk:"🧪 టెస్ట్ బిల్డ్: Android APK డౌన్‌లోడ్",test_note:"Android 8+ కోసం తాత్కాలిక టెస్ట్ బిల్డ్. అడిగినప్పుడు “install unknown apps” అనుమతించండి.",eyebrow:"NEET • JEE • GATE • ESE • బోర్డు పరీక్షలు",h1:"అదే ఫోన్, <em>పూర్తి ఏకాగ్రత</em>",lede:"చదువు సమయంలో ఫోన్‌లో అనుమతించిన లెక్చర్లు మాత్రమే ప్లే అవుతాయి. Shorts, సూచనలు, Instagram, గేమ్‌లు లాక్. కాల్స్ ఎప్పుడూ పనిచేస్తాయి.",cta_join:"వెయిట్‌లిస్ట్‌లో చేరండి",cta_demo:"▶ 30 సెకన్ల డెమో",soon:"త్వరలో",tt_title:"ఈరోజు టైమ్‌టేబుల్ (ఉదాహరణ)",tt_lock:"🔒 లాక్",tt_break:"విరామం – ఆడుకో, మాట్లాడు",tt_free:"ఖాళీ",tt_evening:"మిగతా సాయంత్రం ఖాళీ",demo_h:"ఒక గంట లెక్చర్, మూడు గంటలు ఫోన్‌లో",demo_sub:"30 సెకన్లలో చూడండి: రోజువారీ కథ, PadhaiLock దాన్ని ఎలా మారుస్తుందో.",demo_lang:"వీడియో హిందీలో ఉంది. ఇతర భాషల వీడియోలు త్వరలో.",pain_h:"సమస్య మీకు తెలుసు",p1_h:"“ఇంకా 5 నిమిషాలు…”",p1:"లెక్చర్ YouTubeలో, దాని కిందే Shorts. ఒక స్వైప్, ఒక గంట మాయం.",p2_h:"Family Link సరిపోదు",p2:"మొత్తం YouTube బ్లాక్ చేయవచ్చు, కానీ “ఈ ప్లేలిస్ట్ మాత్రమే” అని చెప్పలేరు.",p3_h:"సుదీర్ఘ GATE/ESE ప్రిపరేషన్",p3:"డ్రాపర్లు, ఉద్యోగం చేసే అభ్యర్థులు ఒంటరిగా చదువుతారు. 18+ విద్యార్థులు తమ లాక్, టైమ్‌టేబుల్ తామే సెట్ చేసుకోవచ్చు.",how_h:"PadhaiLock ఏమి చేస్తుంది",f1_h:"అనుమతించిన లెక్చర్లు మాత్రమే",f1:"YouTube వీడియోలు, ప్లేలిస్ట్‌లు YouTube సొంత ప్లేయర్‌లో ప్లే అవుతాయి. Shorts, కామెంట్లు, “Up next” లేవు.",f2_h:"టైమ్‌టేబుల్ లాక్",f2:"చదువు సమయంలో ఇతర యాప్‌లపై “Back to study!” స్క్రీన్. PW, Unacademy, Made Easy, Zoom వంటి యాప్‌లు మీరు ఎంచుకోండి.",f3_h:"స్వయంగా ఫోకస్",f3:"విద్యార్థి తానే 30–120 నిమిషాల ఫోకస్ మొదలుపెడతారు. ముందే ముగించడానికి PIN కావాలి.",f4_h:"6 భాషలు, WhatsApp రిపోర్ట్",f4:"యాప్ హిందీ, English, బెంగాలీ, మరాఠీ, తమిళం, తెలుగులో పనిచేస్తుంది. చదువు రిపోర్ట్ WhatsAppకి వెళ్తుంది, విద్యార్థి కూడా అదే చూస్తారు.",pr1:"📞 కాల్స్ ఎప్పుడూ పనిచేస్తాయి",pr2:"👀 ఏదీ దాచలేదు",pr3:"📱 డేటా ఫోన్‌లోనే",pr4:"🚫 ప్రకటనలు, ట్రాకింగ్ లేవు",join_h:"మొదటి 500 కుటుంబాలకు 3 నెలలు ఉచితం",join_p:"Android యాప్ టెస్టింగ్‌లో ఉంది, iPhone యాప్ త్వరలో. వెయిట్‌లిస్ట్‌లో చేరండి, లాంచ్ కాగానే ముందు మీకే చెబుతాం.",join_coach:"కోచింగ్ సంస్థా? “Coaching” ఎంచుకోండి, మీ విద్యార్థుల కోసం పైలట్ సెట్ చేస్తాం.",f_name:"పేరు",ph_name:"ఉదా. సునీత రెడ్డి",f_contact:"WhatsApp నంబర్ లేదా ఈమెయిల్",ph_contact:"98xxxxxx10 లేదా you@gmail.com",f_role:"మీరు ఎవరు?",r_parent:"తల్లిదండ్రులు",r_student:"విద్యార్థి (18+)",f_exam:"పరీక్ష",ex_boards:"బోర్డు పరీక్షలు",ex_other:"ఇతర",f_city:"నగరం",ph_city:"ఉదా. హైదరాబాద్",f_consent:"లాంచ్ గురించి చెప్పడానికి మాత్రమే PadhaiLock నా పేరు, నంబర్/ఈమెయిల్ ఉంచుతుందని అంగీకరిస్తున్నాను. తొలగించడానికి ఎప్పుడైనా padhailock@yahoo.comకి రాయండి.",fb_h:"ఇక్కడ సైన్-అప్ కావడం లేదా?",fb_p:"మీ పేరు, నగరం, “Waitlist” రాసి మాకు ఈమెయిల్ చేయండి:",copy:"కాపీ",copied:"కాపీ అయింది",own_h:"వెయిట్‌లిస్ట్ (మీకు మాత్రమే కనిపిస్తుంది)",th_contact:"సంప్రదింపు",th_role:"పాత్ర",th_when:"ఎప్పుడు",contact:"సంప్రదించండి",m_name:"దయచేసి మీ పేరు రాయండి.",m_contact:"సరైన WhatsApp నంబర్ (10 అంకెలు) లేదా ఈమెయిల్ రాయండి.",m_consent:"కొనసాగడానికి అంగీకార బాక్స్‌పై టిక్ చేయండి.",m_unavail:"ఇక్కడ సైన్-అప్ అందుబాటులో లేదు. కింది ఈమెయిల్ వాడండి.",m_sending:"పంపుతున్నాం…",m_done:"మీరు వెయిట్‌లిస్ట్‌లో ఉన్నారు! లాంచ్‌లో ముందు మీకే చెబుతాం. 🙏",m_already:"మీరు ఇప్పటికే వెయిట్‌లిస్ట్‌లో ఉన్నారు. ధన్యవాదాలు! 🙏",m_update:"వివరాలు అప్‌డేట్ చేయండి",m_denied:"ఇక్కడ సైన్-అప్‌కు అనుమతి లేదు. కింది ఈమెయిల్ వాడండి.",m_fail:"ఇప్పుడు సేవ్ కాలేదు. కాసేపటి తర్వాత మళ్ళీ ప్రయత్నించండి.",m_empty:"ఇంకా సైన్-అప్‌లు లేవు."},
+ hi:{copied:"कॉपी हो गया",m_name:"कृपया अपना नाम लिखें।",m_contact:"कृपया सही WhatsApp नंबर (10 अंक) या ईमेल लिखें।",m_consent:"आगे बढ़ने के लिए सहमति वाले बॉक्स पर टिक करें।",m_unavail:"यहाँ से साइन-अप उपलब्ध नहीं है। नीचे दिए ईमेल पर लिखें।",m_sending:"भेज रहे हैं…",m_done:"आप वेटलिस्ट में हैं! लॉन्च पर हम सबसे पहले आपको बताएँगे। 🙏",m_already:"आप पहले से वेटलिस्ट में हैं। धन्यवाद! 🙏",m_update:"जानकारी अपडेट करें",m_denied:"यहाँ से साइन-अप की अनुमति नहीं है। नीचे दिए ईमेल पर लिखें।",m_fail:"अभी सेव नहीं हो पाया। थोड़ी देर बाद फिर कोशिश करें।",m_empty:"अभी तक कोई साइन-अप नहीं।"}
+};
+// Hindi is written in the page itself; capture it once so switching back restores it exactly.
+(function(){
+  var hi=I18N.hi;
+  document.querySelectorAll('[data-i]').forEach(function(el){ if(!(el.dataset.i in hi)) hi[el.dataset.i]=el.textContent; });
+  document.querySelectorAll('[data-ih]').forEach(function(el){ hi[el.dataset.ih]=el.innerHTML; });
+  document.querySelectorAll('[data-ph]').forEach(function(el){ hi[el.dataset.ph]=el.placeholder; });
+})();
+var LANG='hi';
+function T(k){ return (I18N[LANG]&&I18N[LANG][k]) || I18N.hi[k] || I18N.en[k] || k; }
+function applyLang(code){
+  LANG = I18N[code] ? code : 'hi';
+  document.documentElement.lang = LANG;
+  document.querySelectorAll('[data-i]').forEach(function(el){ el.textContent=T(el.dataset.i); });
+  document.querySelectorAll('[data-ih]').forEach(function(el){ el.innerHTML=T(el.dataset.ih); }); // our own strings only
+  document.querySelectorAll('[data-ph]').forEach(function(el){ el.placeholder=T(el.dataset.ph); });
+  document.getElementById('lang').value=LANG;
+  try{ localStorage.setItem('pl_lang',LANG); }catch(e){}
+  if(window.__onLang) window.__onLang();
+}
+(function(){
+  var saved=null; try{ saved=localStorage.getItem('pl_lang'); }catch(e){}
+  var nav=(navigator.language||'hi').slice(0,2);
+  applyLang(saved || (I18N[nav] ? nav : 'hi'));
+  document.getElementById('lang').addEventListener('change',function(){ applyLang(this.value); });
+})();
+</script>
+
+<script>
+(function(){
+  var form=document.getElementById('wl'), msg=document.getElementById('wl-msg'), btn=document.getElementById('wl-submit');
+  var fallback=document.getElementById('fallback');
+  var db=null, me=null, ready=false, lastMsg=null, registered=false;
+
+  function say(key, ok){ lastMsg=[key,ok]; msg.textContent=T(key); msg.className='msg '+(ok?'ok':'err'); }
+  window.__onLang=function(){ if(lastMsg) say(lastMsg[0],lastMsg[1]); if(registered) btn.textContent=T('m_update'); };
+  function esc(s){ return String(s==null?'':s).replace(/[&<>"']/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c];}); }
+
+  document.getElementById('copyMail').addEventListener('click',function(){
+    var t='padhailock@yahoo.com', b=this;
+    try{ navigator.clipboard.writeText(t).then(function(){b.textContent=T('copied');},sel); }catch(e){ sel(); }
+    function sel(){ var r=document.createRange(); r.selectNodeContents(document.getElementById('mail')); var s=getSelection(); s.removeAllRanges(); s.addRange(r); }
+  });
+
+  var timer=setTimeout(function(){ if(!ready){ fallback.hidden=false; } },10000);
+  (async function(){
+    if(!window.claude || !window.claude.use){ clearTimeout(timer); fallback.hidden=false; return; }
+    try{
+      var user=await window.claude.use('user');
+      db=await window.claude.use('db');
+      ready=true; clearTimeout(timer);
+      if(!db || !user){ fallback.hidden=false; return; }
+      me=await user.id();
+      if(me){
+        var mine=await db.doc('waitlist/'+me).get();
+        if(mine && mine.exists){ say('m_already', true); registered=true; btn.textContent=T('m_update'); }
+      }
+      if(await user.isOwner()){ showOwner(); }
+    }catch(e){ ready=true; clearTimeout(timer); fallback.hidden=false; }
+  })();
+
+  form.addEventListener('submit', async function(ev){
+    ev.preventDefault();
+    var name=form.name.value.trim(), contact=form.contact.value.trim(), city=form.city.value.trim(), exam=form.exam.value;
+    var role=(form.querySelector('input[name=role]:checked')||{}).value||'parent';
+    if(!name){ say('m_name'); form.name.focus(); return; }
+    var phone=contact.replace(/[\s+-]/g,'');
+    var isPhone=/^\d{10,13}$/.test(phone), isMail=/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(contact);
+    if(!isPhone && !isMail){ say('m_contact'); form.contact.focus(); return; }
+    if(!document.getElementById('wl-consent').checked){ say('m_consent'); return; }
+    if(!db || !me){ fallback.hidden=false; say('m_unavail'); return; }
+    btn.disabled=true; say('m_sending', true);
+    try{
+      await db.doc('waitlist/'+me).set({name:name, contact:isPhone?phone:contact, role:role, exam:exam, city:city, lang:LANG, consent:true, at:Date.now()});
+      say('m_done', true); registered=true; btn.textContent=T('m_update');
+    }catch(e){
+      fallback.hidden=false;
+      say(e && e.code==='invalid_argument' ? 'm_denied' : 'm_fail');
+    }finally{ btn.disabled=false; }
+  });
+
+  function showOwner(){
+    var box=document.getElementById('owner'), rows=document.getElementById('owner-rows');
+    box.hidden=false;
+    db.collection('waitlist').orderBy('at','desc').onSnapshot(function(snap){
+      var html='', n=0;
+      snap.docs.forEach(function(d){ var v=d.data(); n++;
+        html+='<tr><td>'+esc(v.name)+'</td><td>'+esc(v.contact)+'</td><td>'+esc(v.role)+'</td><td>'+esc(v.exam)+'</td><td>'+esc(v.city)+'</td><td>'+esc(new Date(v.at).toLocaleDateString())+'</td></tr>';
+      });
+      rows.innerHTML=html || '<tr><td colspan="6">'+esc(T('m_empty'))+'</td></tr>';
+      document.getElementById('owner-count').textContent=n;
+    }, function(){ box.hidden=true; });
+  }
+})();
+</script>
+
+</body>
+</html>
