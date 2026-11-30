@@ -69,6 +69,7 @@
     let order;
     try { order = await post("/api/create-order", { plan, device, utoken }); }
     catch (e) { busy(false); return show(e.message); }
+    document.getElementById("price").textContent = "₹" + (order.amount / 100);
     const rzp = new Razorpay({
       key: order.key_id, order_id: order.order_id, amount: order.amount, currency: order.currency,
       name: "PadhaiLock", description: order.label, theme: { color: "#1F3A5F" },

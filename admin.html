@@ -1,0 +1,115 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex,nofollow">
+<title>Owner · PadhaiLock</title>
+<link rel="icon" href="assets/favicon.ico" sizes="any">
+<style>
+  :root { --navy:#1F3A5F; --gold:#F2B33D; --ink:#1d2530; --muted:#5b6673; --line:#dde3eb; --bg:#f6f8fb; --ok:#1b7f5b; --bad:#b3261e; }
+  * { box-sizing:border-box; }
+  body { margin:0; font:15px/1.55 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif; color:var(--ink); background:var(--bg); }
+  header { background:var(--navy); color:#fff; padding:18px 20px; display:flex; gap:12px; align-items:center; flex-wrap:wrap; }
+  header h1 { margin:0; font-size:20px; flex:1; }
+  main { max-width:900px; margin:0 auto; padding:20px; display:grid; gap:20px; }
+  h2 { margin:0 0 10px; font-size:17px; color:var(--navy); }
+  .card { background:#fff; border:1px solid var(--line); border-radius:14px; padding:16px; }
+  .item { border-top:1px solid var(--line); padding:12px 0; display:grid; gap:8px; }
+  .item:first-of-type { border-top:0; }
+  .meta { color:var(--muted); font-size:13px; }
+  .msg { white-space:pre-wrap; word-break:break-word; }
+  .row { display:flex; gap:8px; flex-wrap:wrap; align-items:center; }
+  input, button { font:inherit; border-radius:10px; }
+  input { padding:9px 12px; border:1px solid var(--line); }
+  input[type=number] { width:90px; }
+  button { padding:9px 14px; border:0; cursor:pointer; font-weight:600; }
+  .primary { background:var(--navy); color:#fff; } .gold { background:var(--gold); color:var(--navy); } .ghost { background:#eef2f7; color:var(--ink); }
+  .badge { display:inline-block; padding:2px 10px; border-radius:999px; font-size:12px; font-weight:700; }
+  .pending { background:#fff1d6; color:#7a5200; } .approved { background:#e3f4ec; color:var(--ok); } .declined { background:#fde8e8; color:var(--bad); }
+  .empty { color:var(--muted); }
+  #status { font-size:14px; }
+</style>
+</head>
+<body>
+<header>
+  <h1>PadhaiLock · Owner</h1>
+  <input id="token" type="password" placeholder="Admin token" autocomplete="off" size="24">
+  <button class="gold" id="load">Open</button>
+</header>
+<main>
+  <div id="status" class="meta"></div>
+  <section class="card">
+    <h2>Special subscription requests</h2>
+    <p class="meta">Choose a discount for the Family plan. 100% gives that phone a free 1-year plan straight away; 1–99% shows the reduced price in their app.</p>
+    <div id="requests" class="empty">—</div>
+  </section>
+  <section class="card">
+    <h2>Feedback <span class="meta">(anonymous — message only)</span></h2>
+    <div id="feedback" class="empty">—</div>
+  </section>
+</main>
+<script>
+(() => {
+  const $ = (id) => document.getElementById(id);
+  const tok = $("token"); tok.value = sessionStorage.getItem("pl_admin") || "";
+  const status = (t) => { $("status").textContent = t; };
+  const fmt = (iso) => new Date(iso).toLocaleString();
+  const el = (tag, cls, text) => { const e = document.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = text; return e; };
+
+  async function api(method, data) {
+    const r = await fetch("/api/admin", { method, headers: { "x-admin-token": tok.value, "Content-Type": "application/json" }, body: data ? JSON.stringify(data) : undefined });
+    const j = await r.json().catch(() => ({}));
+    if (!r.ok) throw new Error(j.error || r.status);
+    return j;
+  }
+
+  async function load() {
+    sessionStorage.setItem("pl_admin", tok.value);
+    status("Loading…");
+    let d;
+    try { d = await api("GET"); } catch (e) { return status("Couldn't load: " + e.message); }
+    status("Updated " + new Date().toLocaleTimeString());
+    const rq = $("requests"); rq.textContent = "";
+    if (!d.requests.length) rq.append(el("div", "empty", "No requests yet."));
+    d.requests.sort((a, b) => (a.decision ? 1 : 0) - (b.decision ? 1 : 0) || new Date(b.at) - new Date(a.at));
+    for (const r of d.requests) {
+      const it = el("div", "item");
+      const st = r.decision ? r.decision.decision : "pending";
+      const head = el("div", "row");
+      head.append(el("span", "badge " + st, st === "approved" ? `approved · ${r.decision.percent}% off` : st));
+      head.append(el("span", "meta", fmt(r.at) + " · phone " + r.device.slice(0, 8)));
+      it.append(head, el("div", "msg", r.message));
+      const act = el("div", "row");
+      const pct = el("input"); pct.type = "number"; pct.min = 1; pct.max = 100; pct.value = r.decision ? r.decision.percent || 50 : 50;
+      const note = el("input"); note.placeholder = "Note to the student (optional)"; note.style.flex = "1";
+      const ok = el("button", "primary", "Approve");
+      const no = el("button", "ghost", "Decline");
+      ok.onclick = async () => {
+        const p = Number(pct.value);
+        if (!(p >= 1 && p <= 100)) return alert("Discount must be 1–100%");
+        if (p === 100 && !confirm("Give this phone a FREE 1-year Family plan?")) return;
+        try { await api("POST", { device: r.device, decision: "approved", percent: p, note: note.value }); load(); } catch (e) { alert(e.message); }
+      };
+      no.onclick = async () => {
+        try { await api("POST", { device: r.device, decision: "declined", note: note.value }); load(); } catch (e) { alert(e.message); }
+      };
+      act.append(pct, el("span", "meta", "% off"), note, ok, no);
+      it.append(act);
+      rq.append(it);
+    }
+    const fb = $("feedback"); fb.textContent = "";
+    if (!d.feedback.length) fb.append(el("div", "empty", "No feedback yet."));
+    for (const f of d.feedback) {
+      const it = el("div", "item");
+      it.append(el("div", "meta", fmt(f.at)), el("div", "msg", f.message));
+      fb.append(it);
+    }
+  }
+  $("load").onclick = load;
+  tok.addEventListener("keydown", (e) => { if (e.key === "Enter") load(); });
+  if (tok.value) load();
+})();
+</script>
+</body>
+</html>

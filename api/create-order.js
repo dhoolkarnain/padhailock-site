@@ -25,6 +25,17 @@ module.exports = async (req, res) => {
     const device = String(b.device || "");
     if (!/^[a-f0-9-]{16,64}$/.test(device)) return res.status(400).json({ error: "Open this page from the PadhaiLock app" });
     notes.device = device;
+    // Owner-approved special discount for this phone (decided on the admin page). 100% gifts never reach payment.
+    try {
+      const { configured, latestDecision } = require("./_store");
+      if (configured()) {
+        const d = await latestDecision(device);
+        if (d && d.decision === "approved" && d.percent > 0 && d.percent < 100) {
+          amount = Math.max(100, Math.round(amount * (100 - d.percent) / 100));
+          notes.discount = String(d.percent);
+        }
+      }
+    } catch (e) { console.error("discount lookup failed:", e.message); }
     const token = String(b.utoken || "").slice(0, 1020);                  // Razorpay notes: max 256 chars each
     for (let i = 0; i * 255 < token.length; i++) notes["ut" + i] = token.slice(i * 255, (i + 1) * 255);
   }
