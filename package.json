@@ -1,0 +1,11 @@
+{
+  "name": "padhailock-site",
+  "private": true,
+  "description": "PadhaiLock website + Razorpay serverless API (Vercel)",
+  "engines": {
+    "node": ">=18"
+  },
+  "dependencies": {
+    "razorpay": "^2.9.8"
+  }
+}

@@ -1,0 +1,106 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Pay an invoice · PadhaiLock</title>
+<meta name="description" content="Pay a PadhaiLock Institute plan invoice securely with Razorpay (UPI, cards, net banking).">
+<!-- Where the payment API runs. Empty = same site (when the whole site is hosted on Vercel).
+     If this page stays on GitHub Pages, put the Vercel address here, e.g. https://padhailock.vercel.app -->
+<meta name="api-base" content="">
+<link rel="icon" href="assets/favicon.ico" sizes="any">
+<script src="https://checkout.razorpay.com/v1/checkout.js"></script>
+<style>
+  :root { --navy:#1F3A5F; --gold:#F2B33D; --ink:#1d2530; --muted:#5b6673; --line:#d7dee8; }
+  * { box-sizing:border-box; }
+  body { margin:0; font:16px/1.6 system-ui,-apple-system,"Segoe UI",Roboto,"Noto Sans",sans-serif; color:var(--ink); background:#fbfcfe; }
+  header { background:var(--navy); color:#fff; padding:28px 20px; }
+  .in { max-width:560px; margin:0 auto; }
+  header a { color:var(--gold); text-decoration:none; font-weight:600; }
+  h1 { margin:6px 0 4px; font-size:clamp(24px,5vw,32px); }
+  header p { margin:0; opacity:.85; font-size:14px; }
+  main { padding:24px 20px 64px; }
+  form { background:#fff; border:1px solid var(--line); border-radius:14px; padding:20px; display:grid; gap:14px; }
+  label { font-weight:600; font-size:14px; display:grid; gap:6px; }
+  input { width:100%; font:inherit; padding:12px 14px; border:1px solid var(--line); border-radius:10px; }
+  input:focus { outline:2px solid var(--gold); border-color:var(--gold); }
+  button { font:inherit; font-weight:700; padding:14px; border:0; border-radius:999px; background:var(--gold); color:var(--navy); cursor:pointer; }
+  button:disabled { opacity:.6; cursor:wait; }
+  .msg { padding:12px 14px; border-radius:10px; font-size:15px; }
+  .msg.err { background:#fde8e8; color:#8a1c1c; }
+  .msg.ok { background:#e6f6ec; color:#14532d; }
+  .small { color:var(--muted); font-size:13px; }
+</style>
+</head>
+<body>
+<header><div class="in">
+  <a href="./">← PadhaiLock</a>
+  <h1>Pay an Institute plan invoice</h1>
+  <p>For coaching institutes. UPI, cards and net banking via Razorpay.</p>
+</div></header>
+<main class="in">
+  <form id="pay" novalidate>
+    <label>Institute name
+      <input id="name" required maxlength="100" autocomplete="organization" placeholder="As on your invoice">
+    </label>
+    <label>Invoice amount (₹)
+      <input id="amount" required inputmode="decimal" placeholder="e.g. 4999">
+    </label>
+    <div id="msg" class="msg" hidden role="status"></div>
+    <button id="btn" type="submit">Pay securely</button>
+    <p class="small">Families: the Family plan is bought inside the PadhaiLock app through Google Play.
+      Questions? <a href="mailto:padhailock@yahoo.com">padhailock@yahoo.com</a></p>
+  </form>
+</main>
+<script>
+(() => {
+  const API = (document.querySelector('meta[name="api-base"]').content || "").replace(/\/$/, "");
+  const form = document.getElementById("pay"), btn = document.getElementById("btn"), box = document.getElementById("msg");
+  const show = (text, ok) => { box.textContent = text; box.className = "msg " + (ok ? "ok" : "err"); box.hidden = false; };
+  const busy = (b) => { btn.disabled = b; btn.textContent = b ? "Please wait…" : "Pay securely"; };
+
+  async function post(path, data) {
+    const r = await fetch(API + path, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(data) });
+    const j = await r.json().catch(() => ({}));
+    if (!r.ok) throw new Error(j.error || "Something went wrong (" + r.status + ")");
+    return j;
+  }
+
+  form.addEventListener("submit", async (e) => {
+    e.preventDefault(); box.hidden = true;
+    const name = document.getElementById("name").value.trim();
+    const rupees = Number(document.getElementById("amount").value.replace(/[,₹\s]/g, ""));
+    if (!name) return show("Please enter the institute name.");
+    if (!(rupees >= 1)) return show("Please enter an amount of at least ₹1.");
+    if (typeof Razorpay === "undefined") return show("Couldn't load the payment window. Check your internet and reload.");
+
+    busy(true);
+    let order;
+    try { order = await post("/api/create-order", { plan: "institute", amount: Math.round(rupees * 100), name }); }
+    catch (err) { busy(false); return show(err.message); }
+
+    const rzp = new Razorpay({
+      key: order.key_id, order_id: order.order_id, amount: order.amount, currency: order.currency,
+      name: "PadhaiLock", description: order.label, prefill: { name },
+      theme: { color: "#1F3A5F" },
+      handler: async (resp) => {
+        try {
+          const v = await post("/api/verify-payment", {
+            razorpay_order_id: resp.razorpay_order_id,
+            razorpay_payment_id: resp.razorpay_payment_id,
+            razorpay_signature: resp.razorpay_signature,
+          });
+          show("Payment received — thank you! Payment ID: " + v.payment_id + ". We'll email your receipt.", true);
+          form.reset();
+        } catch (err) { show("We couldn't confirm this payment: " + err.message + " Please email us your payment ID: " + resp.razorpay_payment_id); }
+        busy(false);
+      },
+      modal: { ondismiss: () => { busy(false); show("Payment cancelled. You can try again."); } },
+    });
+    rzp.on("payment.failed", (r) => { busy(false); show("Payment failed: " + (r.error && r.error.description || "please try another method.")); });
+    rzp.open();
+  });
+})();
+</script>
+</body>
+</html>

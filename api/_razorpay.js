@@ -1,0 +1,50 @@
+// Shared helpers for the Razorpay serverless functions (Vercel).
+// Keys come only from environment variables (Vercel → Settings → Environment Variables, or .env locally).
+const Razorpay = require("razorpay");
+
+/**
+ * What can be bought on the website. Amounts live on the server so the browser can't change the price.
+ * "institute" is the coaching-institute plan, invoiced per agreement: the amount comes from the invoice
+ * (validated below) together with the institute name.
+ */
+const PLANS = {
+  // (The Family plan is sold only inside the app through Google Play, so the app can unlock it.)
+  institute: { amount: null, label: "PadhaiLock Institute plan" },
+};
+
+// Pages allowed to call this API from another site (GitHub Pages). Same-site calls on Vercel need no CORS.
+const ALLOWED_ORIGINS = (process.env.ALLOWED_ORIGINS || "https://dhoolkarnain.github.io")
+  .split(",").map((s) => s.trim()).filter(Boolean);
+
+function cors(req, res) {
+  const origin = req.headers.origin;
+  if (origin && ALLOWED_ORIGINS.includes(origin)) {
+    res.setHeader("Access-Control-Allow-Origin", origin);
+    res.setHeader("Vary", "Origin");
+    res.setHeader("Access-Control-Allow-Methods", "POST, OPTIONS");
+    res.setHeader("Access-Control-Allow-Headers", "Content-Type");
+  }
+  if (req.method === "OPTIONS") { res.status(204).end(); return true; }
+  return false;
+}
+
+function keys() {
+  const id = process.env.RAZORPAY_KEY_ID;
+  const secret = process.env.RAZORPAY_KEY_SECRET;
+  if (!id || !secret) throw Object.assign(new Error("Razorpay keys are not configured"), { statusCode: 500 });
+  return { id, secret };
+}
+
+function client() {
+  const { id, secret } = keys();
+  return new Razorpay({ key_id: id, key_secret: secret });
+}
+
+/** Vercel parses JSON bodies; this also copes with a raw string body (local tests). */
+function body(req) {
+  if (!req.body) return {};
+  if (typeof req.body === "string") { try { return JSON.parse(req.body); } catch { return {}; } }
+  return req.body;
+}
+
+module.exports = { PLANS, cors, keys, client, body };
