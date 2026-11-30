@@ -36,7 +36,7 @@
 <header><div class="in">
   <a href="./">← PadhaiLock</a>
   <h1>Pay an Institute plan invoice</h1>
-  <p>For coaching institutes. UPI, cards and net banking via Razorpay.</p>
+  <p>For coaching institutes: ₹299 per student per year. UPI, cards and net banking via Razorpay. You get a licence code right after paying.</p>
 </div></header>
 <main class="in">
   <form id="pay" novalidate>
@@ -90,7 +90,18 @@
             razorpay_payment_id: resp.razorpay_payment_id,
             razorpay_signature: resp.razorpay_signature,
           });
-          show("Payment received — thank you! Payment ID: " + v.payment_id + ". We'll email your receipt.", true);
+          if (v.license) {
+            show("Payment received — thank you! Payment ID: " + v.payment_id + ". Your PadhaiLock licence for " + v.license.institute +
+              " (" + v.license.seats + " students, valid till " + v.license.expires + ") is below. Enter it on each student's phone: Parent → Plan → Institute code.", true);
+            const code = document.createElement("textarea");
+            code.readOnly = true; code.value = v.license.code; code.rows = 4;
+            code.style.cssText = "width:100%;font:13px monospace;padding:10px;border-radius:10px;border:1px solid #d7dee8";
+            const copy = document.createElement("button"); copy.type = "button"; copy.textContent = "Copy code";
+            copy.onclick = () => { navigator.clipboard.writeText(code.value); copy.textContent = "Copied ✓"; };
+            box.append(document.createElement("br"), code, copy);
+          } else {
+            show("Payment received — thank you! Payment ID: " + v.payment_id + ". We'll email your licence code and receipt.", true);
+          }
           form.reset();
         } catch (err) { show("We couldn't confirm this payment: " + err.message + " Please email us your payment ID: " + resp.razorpay_payment_id); }
         busy(false);

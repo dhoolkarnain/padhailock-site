@@ -1,7 +1,8 @@
 // POST /api/verify-payment  { razorpay_order_id, razorpay_payment_id, razorpay_signature }
 // Success only if HMAC-SHA256(order_id + "|" + payment_id, KEY_SECRET) equals the signature.
 const crypto = require("crypto");
-const { cors, keys, body } = require("./_razorpay");
+const { cors, keys, client, body } = require("./_razorpay");
+const { issue, seatsFor } = require("./_license");
 
 module.exports = async (req, res) => {
   if (cors(req, res)) return;
@@ -19,5 +20,16 @@ module.exports = async (req, res) => {
   const ok = a.length === b.length && crypto.timingSafeEqual(a, b);   // constant-time compare
 
   if (!ok) return res.status(400).json({ verified: false, error: "Signature mismatch — payment not confirmed" });
-  return res.status(200).json({ verified: true, order_id: orderId, payment_id: paymentId });
+  // Paid Institute plan: issue the licence code the institute enters in PadhaiLock (Parent → Plan).
+  // Amount and name are read back from Razorpay, not from the browser.
+  let license = null;
+  try {
+    const order = await client().orders.fetch(orderId);
+    if (order.notes && order.notes.plan === "institute" && order.status === "paid") {
+      license = issue({ institute: order.notes.institute || "Institute", seats: seatsFor(order.amount_paid || order.amount), ref: orderId });
+    }
+  } catch (e) {
+    console.error("licence issue failed:", e.message);   // payment is still confirmed; licence can be issued by email
+  }
+  return res.status(200).json({ verified: true, order_id: orderId, payment_id: paymentId, license });
 };
