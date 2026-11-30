@@ -22,14 +22,19 @@ module.exports = async (req, res) => {
   if (!ok) return res.status(400).json({ verified: false, error: "Signature mismatch — payment not confirmed" });
   // Paid Institute plan: issue the licence code the institute enters in PadhaiLock (Parent → Plan).
   // Amount and name are read back from Razorpay, not from the browser.
-  let license = null;
+  let license = null, licenseStatus = "not an institute payment";
   try {
     const order = await client().orders.fetch(orderId);
     if (order.notes && order.notes.plan === "institute" && order.status === "paid") {
+      licenseStatus = "issued";
       license = issue({ institute: order.notes.institute || "Institute", seats: seatsFor(order.amount_paid || order.amount), ref: orderId });
     }
   } catch (e) {
-    console.error("licence issue failed:", e.message);   // payment is still confirmed; licence can be issued by email
+    console.error("licence issue failed:", e.message);
+    // Tell the admin which setting is wrong (never the key itself).
+    licenseStatus = /not configured/.test(e.message) ? "LICENSE_PRIVATE_KEY missing on server"
+      : /DECODER|asn1|key/i.test(e.message) ? "LICENSE_PRIVATE_KEY is not a valid key (check it was pasted exactly)"
+      : "could not read the order from Razorpay";   // payment is still confirmed; licence can be issued by email
   }
-  return res.status(200).json({ verified: true, order_id: orderId, payment_id: paymentId, license });
+  return res.status(200).json({ verified: true, order_id: orderId, payment_id: paymentId, license, license_status: licenseStatus });
 };
