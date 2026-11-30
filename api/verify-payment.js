@@ -3,6 +3,8 @@
 const crypto = require("crypto");
 const { cors, keys, client, body } = require("./_razorpay");
 const { issue, seatsFor } = require("./_license");
+const { PLANS } = require("./_razorpay");
+const { reportExternalTransaction } = require("./_google");
 
 module.exports = async (req, res) => {
   if (cors(req, res)) return;
@@ -22,12 +24,19 @@ module.exports = async (req, res) => {
   if (!ok) return res.status(400).json({ verified: false, error: "Signature mismatch — payment not confirmed" });
   // Paid Institute plan: issue the licence code the institute enters in PadhaiLock (Parent → Plan).
   // Amount and name are read back from Razorpay, not from the browser.
-  let license = null, licenseStatus = "not an institute payment";
+  let license = null, licenseStatus = "not an institute payment", google;
   try {
     const order = await client().orders.fetch(orderId);
     if (order.notes && order.notes.plan === "institute" && order.status === "paid") {
       licenseStatus = "issued";
       license = issue({ institute: order.notes.institute || "Institute", seats: seatsFor(order.amount_paid || order.amount), ref: orderId });
+    } else if (order.notes && PLANS[order.notes.plan] && order.notes.plan.startsWith("family_") && order.status === "paid") {
+      // Family plan bought in the app: a code that works only on the buyer's phone, plus Google's report.
+      licenseStatus = "issued";
+      license = issue({ institute: "Family plan", seats: 1, days: PLANS[order.notes.plan].days, ref: `fam:${order.notes.device}:${orderId}` });
+      const utoken = [0, 1, 2, 3].map((i) => order.notes["ut" + i] || "").join("");
+      google = await reportExternalTransaction({ externalTransactionToken: utoken, orderId, amountPaise: order.amount_paid || order.amount });
+      if (google.startsWith("failed")) console.error("google report:", google, orderId);
     }
   } catch (e) {
     console.error("licence issue failed:", e.message);
@@ -36,5 +45,5 @@ module.exports = async (req, res) => {
       : /DECODER|asn1|key/i.test(e.message) ? "LICENSE_PRIVATE_KEY is not a valid key (check it was pasted exactly)"
       : "could not read the order from Razorpay";   // payment is still confirmed; licence can be issued by email
   }
-  return res.status(200).json({ verified: true, order_id: orderId, payment_id: paymentId, license, license_status: licenseStatus });
+  return res.status(200).json({ verified: true, order_id: orderId, payment_id: paymentId, license, license_status: licenseStatus, google_report: google });
 };

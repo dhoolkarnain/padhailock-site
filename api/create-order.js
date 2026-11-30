@@ -20,6 +20,14 @@ module.exports = async (req, res) => {
     if (!name) return res.status(400).json({ error: "Institute name is required" });
     notes.institute = name;
   }
+  if (b.plan.startsWith("family_")) {
+    // The phone's install id (the licence works only there) and Google's choice-screen token (for reporting).
+    const device = String(b.device || "");
+    if (!/^[a-f0-9-]{16,64}$/.test(device)) return res.status(400).json({ error: "Open this page from the PadhaiLock app" });
+    notes.device = device;
+    const token = String(b.utoken || "").slice(0, 1020);                  // Razorpay notes: max 256 chars each
+    for (let i = 0; i * 255 < token.length; i++) notes["ut" + i] = token.slice(i * 255, (i + 1) * 255);
+  }
 
   try {
     const { id: keyId } = keys();

@@ -8,7 +8,11 @@ const Razorpay = require("razorpay");
  * (validated below) together with the institute name.
  */
 const PLANS = {
-  // (The Family plan is sold only inside the app through Google Play, so the app can unlock it.)
+  // Family plan bought inside the app when the user picks Razorpay on Google's choice screen
+  // (User Choice Billing). Prepaid periods, not auto-renewing; the code is tied to the buyer's phone.
+  family_monthly: { amount: 9900, days: 30, label: "PadhaiLock Family plan — 1 month" },
+  family_quarterly: { amount: 24900, days: 90, label: "PadhaiLock Family plan — 3 months" },
+  family_yearly: { amount: 79900, days: 365, label: "PadhaiLock Family plan — 1 year" },
   institute: { amount: null, label: "PadhaiLock Institute plan" },
 };
 

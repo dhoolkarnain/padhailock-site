@@ -1,0 +1,91 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Pay with Razorpay · PadhaiLock</title>
+<meta name="robots" content="noindex">
+<!-- Opened by the PadhaiLock app after the user picks Razorpay on Google Play's choice screen. -->
+<meta name="api-base" content="https://padhailock-site.vercel.app">
+<link rel="icon" href="assets/favicon.ico" sizes="any">
+<script src="https://checkout.razorpay.com/v1/checkout.js"></script>
+<style>
+  :root { --navy:#1F3A5F; --gold:#F2B33D; --ink:#1d2530; --muted:#5b6673; }
+  * { box-sizing:border-box; }
+  body { margin:0; min-height:100vh; display:grid; place-items:center; font:16px/1.6 system-ui,-apple-system,"Segoe UI",Roboto,"Noto Sans",sans-serif; background:var(--navy); color:#fff; padding:24px; }
+  .card { max-width:420px; width:100%; text-align:center; }
+  h1 { font-size:24px; margin:0 0 6px; }
+  .price { font-size:34px; font-weight:800; color:var(--gold); margin:8px 0 18px; }
+  button, a.btn { display:block; width:100%; font:inherit; font-weight:700; padding:14px; border:0; border-radius:999px; background:var(--gold); color:var(--navy); cursor:pointer; text-decoration:none; }
+  button:disabled { opacity:.6; }
+  .msg { margin-top:16px; padding:12px; border-radius:10px; background:rgba(255,255,255,.1); }
+  .small { color:#c9d4e2; font-size:13px; margin-top:16px; }
+  .small a { color:var(--gold); }
+</style>
+</head>
+<body>
+<div class="card">
+  <h1 id="label">PadhaiLock Family plan</h1>
+  <div class="price" id="price"></div>
+  <button id="btn" type="button">Pay with Razorpay</button>
+  <div id="msg" class="msg" hidden role="status"></div>
+  <p class="small">One-time payment for the period shown — it does not renew automatically.
+    By paying you agree to our <a href="terms.html">Terms</a> and <a href="refunds.html">Refund policy</a>.</p>
+</div>
+<script>
+(() => {
+  const PLANS = { family_monthly: ["1 month", 99], family_quarterly: ["3 months", 249], family_yearly: ["1 year", 799] };
+  const q = new URLSearchParams(location.search);
+  const plan = q.get("plan"), device = q.get("device") || "", utoken = q.get("utoken") || "";
+  const API = (document.querySelector('meta[name="api-base"]').content || "").replace(/\/$/, "");
+  const btn = document.getElementById("btn"), box = document.getElementById("msg");
+  const show = (t) => { box.textContent = t; box.hidden = false; };
+  const busy = (b) => { btn.disabled = b; btn.textContent = b ? "Please wait…" : "Pay with Razorpay"; };
+
+  if (!PLANS[plan] || !device) { btn.hidden = true; show("Please open this page from the PadhaiLock app (Parent → Plan)."); return; }
+  document.getElementById("label").textContent = "PadhaiLock Family plan — " + PLANS[plan][0];
+  document.getElementById("price").textContent = "₹" + PLANS[plan][1];
+
+  async function post(path, data) {
+    const r = await fetch(API + path, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(data) });
+    const j = await r.json().catch(() => ({}));
+    if (!r.ok) throw new Error(j.error || "Something went wrong (" + r.status + ")");
+    return j;
+  }
+
+  // Back to the app with the plan code (the app also accepts it if pasted under Parent → Plan).
+  function returnToApp(code) {
+    const link = "padhailock://license?code=" + encodeURIComponent(code);
+    show("Payment received — thank you! Returning to PadhaiLock…");
+    const a = document.createElement("a"); a.className = "btn"; a.href = link; a.textContent = "Open PadhaiLock";
+    a.style.marginTop = "12px"; box.after(a);
+    location.href = link;
+  }
+
+  btn.addEventListener("click", async () => {
+    box.hidden = true;
+    if (typeof Razorpay === "undefined") return show("Couldn't load the payment window. Check your internet and try again.");
+    busy(true);
+    let order;
+    try { order = await post("/api/create-order", { plan, device, utoken }); }
+    catch (e) { busy(false); return show(e.message); }
+    const rzp = new Razorpay({
+      key: order.key_id, order_id: order.order_id, amount: order.amount, currency: order.currency,
+      name: "PadhaiLock", description: order.label, theme: { color: "#1F3A5F" },
+      handler: async (resp) => {
+        try {
+          const v = await post("/api/verify-payment", resp);
+          if (v.license) returnToApp(v.license.code);
+          else show("Payment received (ID " + resp.razorpay_payment_id + "). We'll email your plan code shortly — or write to padhailock@yahoo.com.");
+        } catch (e) { show("We couldn't confirm the payment: " + e.message + " Payment ID: " + resp.razorpay_payment_id); }
+        busy(false);
+      },
+      modal: { ondismiss: () => { busy(false); show("Payment cancelled. You can try again, or go back and pay with Google Play."); } },
+    });
+    rzp.on("payment.failed", (r) => { busy(false); show("Payment failed: " + (r.error && r.error.description || "please try another method.")); });
+    rzp.open();
+  });
+})();
+</script>
+</body>
+</html>
