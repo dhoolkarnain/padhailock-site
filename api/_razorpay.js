@@ -21,7 +21,8 @@ const PLANS = {
 };
 
 // Pages allowed to call this API from another site (GitHub Pages). Same-site calls on Vercel need no CORS.
-const ALLOWED_ORIGINS = (process.env.ALLOWED_ORIGINS || "https://dhoolkarnain.github.io")
+const ALLOWED_ORIGINS = (process.env.ALLOWED_ORIGINS ||
+  "https://padhailock.com,https://www.padhailock.com,https://padhailock-site.vercel.app,https://dhoolkarnain.github.io")
   .split(",").map((s) => s.trim()).filter(Boolean);
 
 function cors(req, res) {

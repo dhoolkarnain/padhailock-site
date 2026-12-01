@@ -2,6 +2,6 @@
 
 Public landing page for PadhaiLock — फ़ोन वही, ध्यान पूरा.
 
-Live: https://dhoolkarnain.github.io/padhailock-site/
+Live: https://padhailock.com/
 
 Contact: padhailock@yahoo.com
