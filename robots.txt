@@ -1,0 +1,4 @@
+User-agent: *
+Disallow: /admin.html
+Disallow: /api/
+Sitemap: https://padhailock.com/sitemap.xml
