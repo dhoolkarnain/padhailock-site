@@ -1,0 +1,41 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex">
+<title>Blocked during study time · PadhaiLock</title>
+<link rel="icon" href="assets/favicon.ico" sizes="any">
+<style>
+  * { box-sizing:border-box; }
+  body { margin:0; min-height:100vh; display:grid; place-items:center; padding:24px; text-align:center;
+         font:16px/1.6 system-ui,-apple-system,"Segoe UI",Roboto,"Noto Sans",sans-serif; background:#1F3A5F; color:#fff; }
+  .card { max-width:440px; }
+  .lock { width:72px; height:72px; margin:0 auto 18px; border-radius:20px; background:rgba(255,255,255,.1); display:grid; place-items:center; font-size:38px; }
+  h1 { margin:0 0 8px; font-size:26px; }
+  p { margin:0 0 10px; color:#dce6f2; }
+  .site { display:inline-block; margin:6px 0 16px; padding:4px 12px; border-radius:999px; background:rgba(242,179,61,.18); color:#F2B33D; font-weight:600; word-break:break-all; }
+  .small { font-size:13px; color:#b9c8da; }
+</style>
+</head>
+<body>
+<div class="card">
+  <div class="lock">🔒</div>
+  <h1 id="t">Blocked during study time</h1>
+  <div class="site" id="s"></div>
+  <p id="b">This website is switched off until your study session ends. You can keep using allowed sites in this browser.</p>
+  <p class="small" id="f">Your lectures are in PadhaiLock — one tap away.</p>
+</div>
+<script>
+  // ?r=<rule> — the matched site or word (shown as text, never as HTML). ?l=hi for Hindi.
+  const q = new URLSearchParams(location.search);
+  const r = (q.get("r") || "").slice(0, 60);
+  if (r) document.getElementById("s").textContent = r; else document.getElementById("s").remove();
+  if ((q.get("l") || "") === "hi") {
+    document.getElementById("t").textContent = "पढ़ाई के समय यह बंद है";
+    document.getElementById("b").textContent = "यह वेबसाइट आपका पढ़ाई का सेशन ख़त्म होने तक बंद है। इस ब्राउज़र में बाकी अनुमति वाली साइटें चलती रहेंगी।";
+    document.getElementById("f").textContent = "आपके लेक्चर PadhaiLock में हैं — बस एक टैप दूर।";
+  }
+</script>
+</body>
+</html>
