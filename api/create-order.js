@@ -20,7 +20,7 @@ module.exports = async (req, res) => {
     if (!name) return res.status(400).json({ error: "Institute name is required" });
     notes.institute = name;
   }
-  if (b.plan.startsWith("family_")) {
+  if (b.plan.startsWith("family_") || b.plan.startsWith("solo_")) {
     // The phone's install id (the licence works only there) and Google's choice-screen token (for reporting).
     const device = String(b.device || "");
     if (!/^[a-f0-9-]{16,64}$/.test(device)) return res.status(400).json({ error: "Open this page from the PadhaiLock app" });

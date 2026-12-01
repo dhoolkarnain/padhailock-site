@@ -13,6 +13,10 @@ const PLANS = {
   family_monthly: { amount: 9900, days: 30, label: "PadhaiLock Family plan — 1 month" },
   family_quarterly: { amount: 24900, days: 90, label: "PadhaiLock Family plan — 3 months" },
   family_yearly: { amount: 79900, days: 365, label: "PadhaiLock Family plan — 1 year" },
+  // Solo plan: one 18+ student studying on their own.
+  solo_monthly: { amount: 6900, days: 30, label: "PadhaiLock Solo plan — 1 month" },
+  solo_quarterly: { amount: 17900, days: 90, label: "PadhaiLock Solo plan — 3 months" },
+  solo_yearly: { amount: 54900, days: 365, label: "PadhaiLock Solo plan — 1 year" },
   institute: { amount: null, label: "PadhaiLock Institute plan" },
 };
 

@@ -34,7 +34,8 @@
 </div>
 <script>
 (() => {
-  const PLANS = { family_monthly: ["1 month", 99], family_quarterly: ["3 months", 249], family_yearly: ["1 year", 799] };
+  const PLANS = { family_monthly: ["1 month", 99], family_quarterly: ["3 months", 249], family_yearly: ["1 year", 799],
+                  solo_monthly: ["1 month", 69], solo_quarterly: ["3 months", 179], solo_yearly: ["1 year", 549] };
   const q = new URLSearchParams(location.search);
   const plan = q.get("plan"), device = q.get("device") || "", utoken = q.get("utoken") || "";
   const API = (document.querySelector('meta[name="api-base"]').content || "").replace(/\/$/, "");
@@ -43,7 +44,7 @@
   const busy = (b) => { btn.disabled = b; btn.textContent = b ? "Please wait…" : "Pay with Razorpay"; };
 
   if (!PLANS[plan] || !device) { btn.hidden = true; show("Please open this page from the PadhaiLock app (Parent → Plan)."); return; }
-  document.getElementById("label").textContent = "PadhaiLock Family plan — " + PLANS[plan][0];
+  document.getElementById("label").textContent = "PadhaiLock " + (plan.startsWith("solo_") ? "Solo" : "Family") + " plan — " + PLANS[plan][0];
   document.getElementById("price").textContent = "₹" + PLANS[plan][1];
 
   async function post(path, data) {

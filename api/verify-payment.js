@@ -30,10 +30,10 @@ module.exports = async (req, res) => {
     if (order.notes && order.notes.plan === "institute" && order.status === "paid") {
       licenseStatus = "issued";
       license = issue({ institute: order.notes.institute || "Institute", seats: seatsFor(order.amount_paid || order.amount), ref: orderId });
-    } else if (order.notes && PLANS[order.notes.plan] && order.notes.plan.startsWith("family_") && order.status === "paid") {
+    } else if (order.notes && PLANS[order.notes.plan] && /^(family|solo)_/.test(order.notes.plan) && order.status === "paid") {
       // Family plan bought in the app: a code that works only on the buyer's phone, plus Google's report.
       licenseStatus = "issued";
-      license = issue({ institute: "Family plan", seats: 1, days: PLANS[order.notes.plan].days, ref: `fam:${order.notes.device}:${orderId}` });
+      license = issue({ institute: order.notes.plan.startsWith("solo_") ? "Solo plan" : "Family plan", seats: 1, days: PLANS[order.notes.plan].days, ref: `fam:${order.notes.device}:${orderId}` });
       const utoken = [0, 1, 2, 3].map((i) => order.notes["ut" + i] || "").join("");
       google = await reportExternalTransaction({ externalTransactionToken: utoken, orderId, amountPaise: order.amount_paid || order.amount });
       if (google.startsWith("failed")) console.error("google report:", google, orderId);
