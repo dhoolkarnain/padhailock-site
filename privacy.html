@@ -52,6 +52,7 @@
   <tr><td>Name of the app currently opened (package name only)</td><td>Show the “Back to study” screen during study time; enforce daily limits</td><td>Not stored, except the counts below</td></tr>
   <tr><td>Names of blocked apps opened, and how many times per day</td><td>Study report for parent and student</td><td>This phone only</td></tr>
   <tr><td>Time in the lecture player; daily time in apps that have a limit (only those apps)</td><td>Study report; enforce limits</td><td>This phone only</td></tr>
+  <tr><td>Web address or search typed in the address bar of an allowed browser (Chrome, Samsung Internet, Edge, Brave, Firefox, Opera, DuckDuckGo) — only during study time, never page content</td><td>Block websites and searches the family chose (e.g. social media) inside an allowed browser</td><td>Not stored; only the blocked-attempt count is kept for the report</td></tr>
   <tr><td>Title of Android Settings pages (only Settings and the uninstall dialog)</td><td>Ask for the parent PIN before PadhaiLock can be switched off</td><td>Not stored</td></tr>
   <tr><td>Student name, parent/teacher names, subjects and phone numbers, lecture links, schedule</td><td>App settings and sending reports</td><td>This phone only</td></tr>
   <tr><td>Parent/teacher PINs</td><td>Protect settings</td><td>This phone only, salted and hashed</td></tr>
@@ -61,7 +62,7 @@
 <p><strong>We never collect:</strong> screen content, messages, keystrokes, photos, contacts, location, browsing history, microphone or camera data.</p>
 
 <h2>4. Accessibility Service</h2>
-<p>PadhaiLock uses Android's Accessibility Service <strong>only</strong> to know which app has come to the front, so it can enforce study time and daily limits, and to recognise the Android Settings pages that could switch it off. It cannot read the content of other apps' windows (<code>canRetrieveWindowContent=false</code>). The app explains this and asks before you turn it on, and a notification is shown while it is active.</p>
+<p>PadhaiLock uses Android's Accessibility Service <strong>only</strong> to know which app has come to the front, so it can enforce study time and daily limits, and to recognise the Android Settings pages that could switch it off. It does not read the content of other apps. The only text it looks at is the address bar of known web browsers, and only during study time, to block websites the family chose; page content, messages and typing in other apps are never read. The app explains this and asks before you turn it on, and a notification is shown while it is active.</p>
 
 <h2>5. Services we connect to</h2>
 <ul>
