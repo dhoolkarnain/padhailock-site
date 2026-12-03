@@ -4,6 +4,8 @@
 //        decision "approved" with percent 1–99 → the app shows the discounted Family plan price
 //        decision "approved" with percent 100  → a free 1-year Family plan code for that phone (applied automatically)
 //        decision "declined"
+//   POST /api/admin { action: "reviewer" }             → a 90-day licence code for Google Play's app reviewers
+//        (not tied to a phone, so share it only in Play Console's "Sign in details")
 const { cors, body } = require("./_razorpay");
 const { configured, save, load, validDevice, latestDecision, isAdmin } = require("./_store");
 const { issue } = require("./_license");
@@ -28,6 +30,10 @@ module.exports = async (req, res) => {
 
     if (req.method !== "POST") return res.status(405).json({ error: "Use GET or POST" });
     const b = body(req);
+    if (b.action === "reviewer") {
+      const l = issue({ institute: "Play review", seats: 1, days: 90, ref: `review:${Date.now()}` });
+      return res.status(200).json({ ok: true, code: l.code, expires: l.expires });
+    }
     const device = String(b.device || "");
     if (!validDevice(device)) return res.status(400).json({ error: "Bad device" });
     const decision = b.decision === "declined" ? "declined" : "approved";

@@ -45,6 +45,12 @@
     <div id="requests" class="empty">—</div>
   </section>
   <section class="card">
+    <h2>Google Play reviewer code</h2>
+    <p class="meta">A 90-day plan code for Play's app reviewers. It works on any phone, so paste it only into Play Console → Sign in details.</p>
+    <div class="row"><button class="primary" id="review">Create reviewer code</button><button class="ghost" id="copy" hidden>Copy</button><span class="meta" id="reviewMeta"></span></div>
+    <div class="msg" id="reviewCode"></div>
+  </section>
+  <section class="card">
     <h2>Feedback <span class="meta">(anonymous — message only)</span></h2>
     <div id="feedback" class="empty">—</div>
   </section>
@@ -106,6 +112,15 @@
       fb.append(it);
     }
   }
+  $("review").onclick = async () => {
+    try {
+      const r = await api("POST", { action: "reviewer" });
+      $("reviewCode").textContent = r.code;
+      $("reviewMeta").textContent = "Valid until " + r.expires;
+      $("copy").hidden = false;
+    } catch (e) { alert(e.message); }
+  };
+  $("copy").onclick = () => navigator.clipboard.writeText($("reviewCode").textContent);
   $("load").onclick = load;
   tok.addEventListener("keydown", (e) => { if (e.key === "Enter") load(); });
   if (tok.value) load();
