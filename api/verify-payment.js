@@ -26,7 +26,16 @@ module.exports = async (req, res) => {
   // Amount and name are read back from Razorpay, not from the browser.
   let license = null, licenseStatus = "not an institute payment", google;
   try {
-    const order = await client().orders.fetch(orderId);
+    const rzp = client();
+    let order = await rzp.orders.fetch(orderId);
+    // If the account doesn't auto-capture, take the authorised money now; otherwise no licence could be issued.
+    if (order.status !== "paid") {
+      const p = await rzp.payments.fetch(paymentId);
+      if (p.order_id === orderId && p.status === "authorized") {
+        await rzp.payments.capture(paymentId, p.amount, p.currency);
+        order = await rzp.orders.fetch(orderId);
+      }
+    }
     if (order.notes && order.notes.plan === "institute" && order.status === "paid") {
       licenseStatus = "issued";
       license = issue({ institute: order.notes.institute || "Institute", seats: seatsFor(order.amount_paid || order.amount), ref: orderId });
