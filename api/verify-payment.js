@@ -38,7 +38,7 @@ module.exports = async (req, res) => {
     }
     if (order.notes && order.notes.plan === "institute" && order.status === "paid") {
       licenseStatus = "issued";
-      license = issue({ institute: order.notes.institute || "Institute", seats: seatsFor(order.amount_paid || order.amount), ref: orderId });
+      license = issue({ institute: order.notes.institute || "Institute", seats: seatsFor(order.amount_paid || order.amount, order.currency), ref: orderId });
     } else if (order.notes && PLANS[order.notes.plan] && /^(family|solo)_/.test(order.notes.plan) && order.status === "paid") {
       // Family plan bought in the app: a code that works only on the buyer's phone, plus Google's report.
       licenseStatus = "issued";

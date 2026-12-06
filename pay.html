@@ -37,17 +37,22 @@
 <header><div class="in">
   <a href="./">← PadhaiLock</a>
   <h1>Institute & Enterprise plans</h1>
-  <p><strong>Institute</strong> (20–199 students): ₹499 per student per year · <strong>Enterprise</strong> (200+ students): ₹399 per student per year, GST invoice, onboarding and priority support.
-     Pay by UPI, card or net banking. You get a licence code right after paying.</p>
+  <p><strong>India (₹):</strong> Institute (20–199 students) ₹499 per student per year · Enterprise (200+ students) ₹399 per student per year, with a GST invoice, onboarding and priority support.<br>
+     <strong>International ($):</strong> Institute $15 per student per year · Enterprise (200+ students) $12 per student per year. Minimum 20 students.<br>
+     Pay by UPI, card or net banking in India, or by international card. You get a licence code right after paying.</p>
 </div></header>
 <main class="in">
   <form id="pay" novalidate>
     <label>Institute name
       <input id="name" required maxlength="100" autocomplete="organization" placeholder="As on your invoice">
     </label>
-    <label>Invoice amount (₹)
-      <input id="amount" required inputmode="decimal" placeholder="e.g. 4999">
+    <label>Currency
+      <select id="cur"><option value="INR">India: Indian rupees (₹)</option><option value="USD">International: US dollars ($)</option></select>
     </label>
+    <label><span id="amtlabel">Invoice amount (₹)</span>
+      <input id="amount" required inputmode="decimal" placeholder="e.g. 9980">
+    </label>
+    <p class="small" id="seats"></p>
     <div id="msg" class="msg" hidden role="status"></div>
     <button id="btn" type="submit">Pay securely</button>
     <p class="small">Need a quote for 200+ students or a GST invoice first? Email <a href="mailto:padhailock@yahoo.com?subject=Enterprise%20plan">padhailock@yahoo.com</a>.</p>
@@ -70,17 +75,31 @@
     return j;
   }
 
+  // Live preview: currency label and how many students the amount covers.
+  const curEl = document.getElementById("cur"), amtEl = document.getElementById("amount");
+  const preview = () => {
+    const usd = curEl.value === "USD", v = Number(amtEl.value.replace(/[,₹$\s]/g, "")) || 0;
+    document.getElementById("amtlabel").textContent = "Invoice amount (" + (usd ? "$" : "₹") + ")";
+    amtEl.placeholder = usd ? "e.g. 300" : "e.g. 9980";
+    const per = usd ? 15 : 499, ent = usd ? 12 : 399, e2 = Math.floor(v / ent);
+    const seats = e2 >= 200 ? e2 : Math.floor(v / per);
+    document.getElementById("seats").textContent = seats >= 20 ? "This covers " + seats + " students for one year." : "";
+  };
+  curEl.addEventListener("change", preview); amtEl.addEventListener("input", preview);
+
   form.addEventListener("submit", async (e) => {
     e.preventDefault(); box.hidden = true;
     const name = document.getElementById("name").value.trim();
-    const rupees = Number(document.getElementById("amount").value.replace(/[,₹\s]/g, ""));
+    const cur = document.getElementById("cur").value, sym = cur === "USD" ? "$" : "₹";
+    const rupees = Number(document.getElementById("amount").value.replace(/[,₹$\s]/g, ""));
+    const minimum = cur === "USD" ? 300 : 9980;
     if (!name) return show("Please enter the institute name.");
-    if (!(rupees >= 1)) return show("Please enter an amount of at least ₹1.");
+    if (!(rupees >= minimum)) return show("The minimum invoice is " + sym + minimum.toLocaleString() + " (20 students).");
     if (typeof Razorpay === "undefined") return show("Couldn't load the payment window. Check your internet and reload.");
 
     busy(true);
     let order;
-    try { order = await post("/api/create-order", { plan: "institute", amount: Math.round(rupees * 100), name }); }
+    try { order = await post("/api/create-order", { plan: "institute", amount: Math.round(rupees * 100), currency: cur, name }); }
     catch (err) { busy(false); return show(err.message); }
 
     const rzp = new Razorpay({

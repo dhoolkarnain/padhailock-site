@@ -11,12 +11,17 @@ module.exports = async (req, res) => {
   if (!plan) return res.status(400).json({ error: "Unknown plan" });
 
   let amount = plan.amount;
+  let currency = "INR";
   const notes = { plan: b.plan };
   if (amount === null) {
     amount = Number(b.amount);
+    currency = b.currency === "USD" ? "USD" : "INR";            // international buyers pay in US dollars
     const name = String(b.name || "").trim().slice(0, 100);
-    if (!Number.isInteger(amount) || amount < 100) return res.status(400).json({ error: "Amount must be at least 100 paise (₹1)" });
-    if (amount > 50_00_000_00) return res.status(400).json({ error: "Amount too large" });   // ₹50 lakh safety cap
+    const { minimumAmount } = require("./_license");
+    const sym = currency === "USD" ? "$" : "₹";
+    if (!Number.isInteger(amount) || amount < minimumAmount(currency))
+      return res.status(400).json({ error: `The minimum invoice is ${sym}${minimumAmount(currency) / 100} (20 students)` });
+    if (amount > (currency === "USD" ? 10_000_000 : 50_00_000_00)) return res.status(400).json({ error: "Amount too large" });   // $100,000 / ₹50 lakh safety cap
     if (!name) return res.status(400).json({ error: "Institute name is required" });
     notes.institute = name;
   }
@@ -44,7 +49,7 @@ module.exports = async (req, res) => {
     const { id: keyId } = keys();
     const order = await client().orders.create({
       amount,
-      currency: "INR",
+      currency,
       receipt: `pl_${Date.now()}`,
       notes,
     });
@@ -55,7 +60,9 @@ module.exports = async (req, res) => {
     });
   } catch (e) {
     const status = e.statusCode === 401 ? 401 : 500;
-    const msg = status === 401 ? "Payment service authentication failed" : "Could not create the order";
+    const intl = currency === "USD" && /international|currency/i.test(e.error?.description || "");
+    const msg = status === 401 ? "Payment service authentication failed"
+      : intl ? "International (USD) payments are not switched on yet. Please write to padhailock@yahoo.com." : "Could not create the order";
     console.error("create-order failed:", e.statusCode, e.error?.description || e.message);
     return res.status(status).json({ error: msg });
   }

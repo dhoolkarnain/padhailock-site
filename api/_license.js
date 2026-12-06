@@ -6,6 +6,10 @@ const crypto = require("crypto");
 const PRICE_PER_SEAT = 49900;       // Institute: ₹499 per student per year, in paise
 const ENTERPRISE_SEAT = 39900;      // Enterprise (200+ students): ₹399 per student per year
 const ENTERPRISE_MIN = 200;
+const INSTITUTE_MIN = 20;
+// International (USD, in cents): deliberately higher than India. Institute $15, Enterprise $12 per student per year.
+const PRICE_PER_SEAT_USD = 1500;
+const ENTERPRISE_SEAT_USD = 1200;
 const DAY_MS = 86_400_000;
 
 const b64u = (buf) => Buffer.from(buf).toString("base64").replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "");
@@ -26,9 +30,13 @@ function issue({ institute, seats, days = 365, ref = "" }) {
 }
 
 /** Students covered by an invoice amount: Enterprise rate once it reaches 200 students at ₹399, else Institute rate. */
-const seatsFor = (amountPaise) => {
-  const ent = Math.floor(amountPaise / ENTERPRISE_SEAT);
-  return ent >= ENTERPRISE_MIN ? ent : Math.max(1, Math.floor(amountPaise / PRICE_PER_SEAT));
+const seatsFor = (amount, currency = "INR") => {
+  const usd = currency === "USD";
+  const ent = Math.floor(amount / (usd ? ENTERPRISE_SEAT_USD : ENTERPRISE_SEAT));
+  return ent >= ENTERPRISE_MIN ? ent : Math.max(1, Math.floor(amount / (usd ? PRICE_PER_SEAT_USD : PRICE_PER_SEAT)));
 };
 
-module.exports = { issue, seatsFor, PRICE_PER_SEAT };
+/** Smallest invoice accepted: the minimum of 20 students at the Institute rate. */
+const minimumAmount = (currency = "INR") => INSTITUTE_MIN * (currency === "USD" ? PRICE_PER_SEAT_USD : PRICE_PER_SEAT);
+
+module.exports = { issue, seatsFor, minimumAmount, PRICE_PER_SEAT };
