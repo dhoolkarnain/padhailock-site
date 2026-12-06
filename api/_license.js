@@ -3,8 +3,8 @@
 // LICENSE_PRIVATE_KEY = base64 of the PKCS#8 DER private key (Vercel env / .env only — never in the repo).
 const crypto = require("crypto");
 
-const PRICE_PER_SEAT = 29900;       // Institute: ₹299 per student per year, in paise
-const ENTERPRISE_SEAT = 19900;      // Enterprise (200+ students): ₹199 per student per year
+const PRICE_PER_SEAT = 49900;       // Institute: ₹499 per student per year, in paise
+const ENTERPRISE_SEAT = 39900;      // Enterprise (200+ students): ₹399 per student per year
 const ENTERPRISE_MIN = 200;
 const DAY_MS = 86_400_000;
 
@@ -25,7 +25,7 @@ function issue({ institute, seats, days = 365, ref = "" }) {
   return { code: `PL1.${b64u(payload)}.${b64u(sig)}`, institute: clean, seats, expires: new Date(expiryDay * DAY_MS).toISOString().slice(0, 10) };
 }
 
-/** Students covered by an invoice amount: Enterprise rate once it reaches 200 students at ₹199, else Institute rate. */
+/** Students covered by an invoice amount: Enterprise rate once it reaches 200 students at ₹399, else Institute rate. */
 const seatsFor = (amountPaise) => {
   const ent = Math.floor(amountPaise / ENTERPRISE_SEAT);
   return ent >= ENTERPRISE_MIN ? ent : Math.max(1, Math.floor(amountPaise / PRICE_PER_SEAT));
