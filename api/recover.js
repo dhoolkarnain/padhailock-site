@@ -35,6 +35,36 @@ async function settle(rzp, orders, device) {
   }
 }
 
+const MAX_PHONES = 3;   // one paid plan can be restored on up to 3 different phones (new phone, reinstall)
+
+/**
+ * Restore a Razorpay-paid Family/Solo plan on a NEW phone or after reinstalling, using the payment ID from the
+ * receipt ("pay_…"). The plan keeps its original end date; the code is tied to this phone.
+ */
+async function restoreByPayment(rzp, paymentId, device, res) {
+  if (!/^pay_[A-Za-z0-9]{8,30}$/.test(paymentId)) return res.status(400).json({ error: "Payment ID looks like pay_AbC123… (see your receipt)" });
+  let pay, o;
+  try { pay = await rzp.payments.fetch(paymentId); o = await rzp.orders.fetch(pay.order_id); }
+  catch { return res.status(404).json({ error: "We could not find that payment" }); }
+  const plan = o.notes && PLANS[o.notes.plan];
+  if (!plan || !plan.days || !/^(family|solo)_/.test(o.notes.plan) || !["captured", "authorized"].includes(pay.status))
+    return res.status(404).json({ error: "That payment is not a paid Family or Solo plan" });
+  const ends = o.created_at * 1000 + plan.days * DAY_MS;
+  if (ends <= Date.now()) return res.status(410).json({ error: "That plan period has ended" });
+  const { configured, load, save } = require("./_store");
+  if (configured()) {
+    const done = (await load("restores", 500)).filter((r) => r.order === o.id);
+    const phones = new Set(done.map((r) => r.device));
+    const all = new Set([...phones, o.notes.device].filter(Boolean));
+    if (!all.has(device) && all.size >= MAX_PHONES)
+      return res.status(429).json({ error: "This plan was already restored on 3 phones. Write to padhailock@yahoo.com." });
+    if (!phones.has(device) && o.notes.device !== device) await save("restores", { order: o.id, device });
+  }
+  const license = issue({ institute: o.notes.plan.startsWith("solo_") ? "Solo plan" : "Family plan", seats: 1,
+    days: Math.max(1, Math.ceil((ends - Date.now()) / DAY_MS)), ref: `fam:${device}:${o.id}` });
+  return res.status(200).json({ code: license.code, expires: license.expires });
+}
+
 module.exports = async (req, res) => {
   if (cors(req, res)) return;
   if (req.method !== "POST") return res.status(405).json({ error: "Use POST" });
@@ -42,6 +72,8 @@ module.exports = async (req, res) => {
   if (!/^[a-f0-9-]{16,64}$/.test(device)) return res.status(400).json({ error: "Missing device" });
   try {
     const rzp = client();
+    const paymentId = String(body(req).payment_id || "").trim();
+    if (paymentId) return await restoreByPayment(rzp, paymentId, device, res);
     const orders = [];
     for (let skip = 0; skip < 500; skip += 100) {   // newest first
       const page = await rzp.orders.all({ count: 100, skip });
