@@ -87,6 +87,17 @@
       key: order.key_id, order_id: order.order_id, amount: order.amount, currency: order.currency,
       name: "PadhaiLock", description: order.label, prefill: { name },
       theme: { color: "#1F3A5F" },
+      // Payment methods, in this order: UPI apps (GPay, PhonePe, Paytm… installed on the phone), cards, net banking, wallets.
+      config: { display: {
+        blocks: {
+          upi: { name: "Pay with a UPI app", instruments: [{ method: "upi" }] },
+          card: { name: "Pay with a card", instruments: [{ method: "card" }] },
+          netbanking: { name: "Net banking", instruments: [{ method: "netbanking" }] },
+          wallet: { name: "Wallets", instruments: [{ method: "wallet" }] },
+        },
+        sequence: ["block.upi", "block.card", "block.netbanking", "block.wallet"],
+        preferences: { show_default_blocks: false },
+      } },
       handler: async (resp) => {
         try {
           const v = await post("/api/verify-payment", {
