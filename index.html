@@ -80,6 +80,47 @@ header.top{padding-block:20px}
 .tagpill{font-size:13px;font-weight:700;border-radius:999px;padding:2px 10px}
 .t-lock{background:var(--navy);color:var(--on-navy)}
 .t-free{background:transparent;border:1.5px solid var(--line);color:var(--muted)}
+/* Interactive day plan: exam tabs, live status, a clickable timeline and what the phone allows in each slot. */
+.tt{display:flex;flex-direction:column;gap:14px;box-shadow:0 18px 40px -28px rgba(22,36,58,.45)}
+.tt-head{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:10px}
+.tt-tabs{display:inline-flex;background:var(--paper);border:1.5px solid var(--line);border-radius:999px;padding:3px;gap:2px}
+.tt-tabs button{font:700 13px var(--body);color:var(--muted);background:transparent;border:0;border-radius:999px;padding:5px 11px;cursor:pointer;line-height:1.2}
+.tt-tabs button[aria-pressed="true"]{background:var(--navy);color:var(--on-navy)}
+.tt-tabs button:focus-visible,.tt-slot:focus-visible{outline:3px solid var(--gold);outline-offset:2px}
+.tt-now{display:flex;align-items:center;gap:10px;border-radius:12px;padding:9px 12px;font-weight:700;font-size:15px;line-height:1.35}
+.tt-now.lock{background:var(--navy);color:var(--on-navy)}
+.tt-now.free{background:rgba(29,107,51,.1);color:var(--ok)}
+.tt-now .pulse{width:10px;height:10px;border-radius:50%;flex:none;background:currentColor}
+.tt-now.lock .pulse{background:var(--gold)}
+.tt-list{list-style:none;margin:0;padding:0;position:relative}
+.tt-list::before{content:"";position:absolute;left:13px;top:14px;bottom:14px;width:2px;background:var(--line);border-radius:2px}
+.tt-slot{position:relative;display:grid;grid-template-columns:28px 70px 1fr auto;align-items:center;gap:8px;width:100%;text-align:left;font:inherit;color:inherit;background:transparent;border:0;border-radius:12px;padding:9px 8px 9px 0;font-variant-numeric:tabular-nums;cursor:default}
+button.tt-slot{cursor:pointer}
+button.tt-slot:hover{background:var(--paper)}
+.tt-slot[aria-expanded="true"]{background:var(--paper);box-shadow:inset 3px 0 0 var(--gold)}
+.tt-slot time{font-weight:700;font-size:15px}
+.tt-name{font-size:15.5px;line-height:1.3;overflow-wrap:anywhere}
+.tt-name small{display:block;color:var(--muted);font-size:12.5px}
+.tt-dot{justify-self:center;width:14px;height:14px;border-radius:50%;background:var(--card);border:2.5px solid var(--line);position:relative;z-index:1}
+.is-lock .tt-dot{background:var(--navy);border-color:var(--navy)}
+.is-now .tt-dot{border-color:var(--gold);box-shadow:0 0 0 4px rgba(242,177,52,.28)}
+.tt-badge{display:inline-block;margin-left:6px;font-size:11px;font-weight:800;background:var(--gold);color:#16243A;border-radius:999px;padding:0 7px;vertical-align:2px}
+.tt-detail{border:1.5px dashed var(--line);border-radius:14px;padding:12px 14px;font-size:15px}
+.tt-detail h4{margin:0 0 6px;font:700 13px var(--body);color:var(--muted);text-transform:uppercase;letter-spacing:.04em}
+.tt-detail h4+.tt-chips{margin-bottom:10px}
+.tt-chips{display:flex;flex-wrap:wrap;gap:6px}
+.tt-chip{display:inline-flex;align-items:center;gap:5px;border-radius:999px;padding:3px 10px;font-size:13.5px;font-weight:600;background:rgba(29,107,51,.1);color:var(--ok)}
+.tt-chip.no{background:rgba(179,38,30,.08);color:var(--bad);text-decoration:line-through;text-decoration-thickness:1.5px}
+.tt-detail p{margin:0;color:var(--muted)}
+.tt-hint{margin:-4px 0 0;font-size:13px;color:var(--muted)}
+@media (prefers-reduced-motion:no-preference){
+  .tt-now .pulse{animation:ttpulse 1.8s ease-out infinite}
+  .tt-detail{animation:ttin .25s ease-out}
+  @keyframes ttpulse{0%{box-shadow:0 0 0 0 rgba(242,177,52,.6)}100%{box-shadow:0 0 0 10px rgba(242,177,52,0)}}
+  @keyframes ttin{from{opacity:0;transform:translateY(-4px)}to{opacity:1;transform:none}}
+}
+@media (max-width:420px){.tt-slot{grid-template-columns:28px 64px 1fr}.tt-slot .tagpill{display:none}}
+
 
 .band{background:var(--navy);color:var(--on-navy);padding-block:56px}
 .band h2{font-size:clamp(28px,4vw,40px)}
@@ -199,13 +240,23 @@ h1,h2,h3,.lede,.store b,.pain p,.feat p,.join p,label span,.msg,.slot span,.prom
     </div>
   </div>
 
-  <aside class="timetable" aria-label="Example study schedule">
-    <h3 data-i="tt_title">आज का टाइमटेबल (उदाहरण)</h3>
-    <div class="slot"><time>7:00 AM</time><span>GATE – Signals &amp; Systems PYQs</span><span class="tagpill t-lock" data-i="tt_lock">🔒 लॉक</span></div>
-    <div class="slot"><time>4:00 PM</time><span>Physics – Laws of Motion</span><span class="tagpill t-lock" data-i="tt_lock">🔒 लॉक</span></div>
-    <div class="slot"><time>5:30 PM</time><span data-i="tt_break">ब्रेक – खेलो, बात करो</span><span class="tagpill t-free" data-i="tt_free">फ़्री</span></div>
-    <div class="slot"><time>6:00 PM</time><span>ESE – Engineering Maths</span><span class="tagpill t-lock" data-i="tt_lock">🔒 लॉक</span></div>
-    <div class="slot"><time>8:00 PM</time><span data-i="tt_evening">बाकी शाम फ़्री</span><span class="tagpill t-free" data-i="tt_free">फ़्री</span></div>
+  <aside class="timetable tt" id="tt" aria-label="Example study schedule">
+    <div class="tt-head">
+      <h3 data-i="tt_title">आज का टाइमटेबल (उदाहरण)</h3>
+      <div class="tt-tabs" role="group" aria-label="Exam">
+        <button type="button" data-exam="NEET" aria-pressed="true">NEET</button><button type="button" data-exam="JEE" aria-pressed="false">JEE</button><button type="button" data-exam="GATE" aria-pressed="false">GATE</button><button type="button" data-exam="BOARDS" aria-pressed="false" data-i="tt_boards">बोर्ड</button>
+      </div>
+    </div>
+    <div class="tt-now" id="ttNow" aria-live="polite" hidden></div>
+    <ol class="tt-list" id="ttList">
+      <li><span class="tt-slot is-lock"><span class="tt-dot"></span><time>6:30 AM</time><span class="tt-name">Biology – Human Physiology</span><span class="tagpill t-lock" data-i="tt_lock">🔒 लॉक</span></span></li>
+      <li><span class="tt-slot is-lock"><span class="tt-dot"></span><time>4:00 PM</time><span class="tt-name">Physics – Laws of Motion</span><span class="tagpill t-lock" data-i="tt_lock">🔒 लॉक</span></span></li>
+      <li><span class="tt-slot is-free"><span class="tt-dot"></span><time>5:30 PM</time><span class="tt-name" data-i="tt_break">ब्रेक – खेलो, बात करो</span><span class="tagpill t-free" data-i="tt_free">फ़्री</span></span></li>
+      <li><span class="tt-slot is-lock"><span class="tt-dot"></span><time>6:00 PM</time><span class="tt-name">Chemistry – Organic PYQs</span><span class="tagpill t-lock" data-i="tt_lock">🔒 लॉक</span></span></li>
+      <li><span class="tt-slot is-free"><span class="tt-dot"></span><time>7:30 PM</time><span class="tt-name" data-i="tt_evening">बाकी शाम फ़्री</span><span class="tagpill t-free" data-i="tt_free">फ़्री</span></span></li>
+    </ol>
+    <div class="tt-detail" id="ttDetail" aria-live="polite" hidden></div>
+    <p class="tt-hint" id="ttHint" data-i="tt_hint" hidden>किसी स्लॉट पर टैप करें और देखें उस समय फ़ोन पर क्या खुला है</p>
   </aside>
 </div>
 
@@ -311,5 +362,75 @@ function applyLang(code){
 </script>
 
 
+
+<script>
+/* Day plan card: renders the chosen exam's day, marks the slot happening now (visitor's clock), and shows what the phone allows in a tapped slot. */
+(function(){
+  var W={
+   en:{tt_boards:"Boards",tt_now:"Now",tt_lock_now:"Study time now · unlocks at {t}",tt_free_now:"Free now · next study time {t}",tt_done:"Study done for today 🎉",tt_open:"Open in this slot",tt_shut:"Locked in this slot",tt_free_d:"Every app opens. PadhaiLock waits for the next study slot.",tt_hint:"Tap a slot to see what the phone allows at that time",tt_lec:"Approved lecture",tt_pdf:"PDF notes",tt_calls:"Calls (your choice)",tt_games:"Games",tt_min:"{n} min"},
+   hi:{tt_boards:"बोर्ड",tt_now:"अभी",tt_lock_now:"अभी पढ़ाई का समय · {t} पर खुलेगा",tt_free_now:"अभी फ़्री · अगली पढ़ाई {t} से",tt_done:"आज की पढ़ाई पूरी 🎉",tt_open:"इस समय खुले",tt_shut:"इस समय लॉक",tt_free_d:"सभी ऐप खुले हैं। PadhaiLock अगले स्लॉट का इंतज़ार करता है।",tt_hint:"किसी स्लॉट पर टैप करें और देखें उस समय फ़ोन पर क्या खुला है",tt_lec:"मंज़ूर लेक्चर",tt_pdf:"PDF नोट्स",tt_calls:"कॉल (आपकी मर्ज़ी)",tt_games:"गेम",tt_min:"{n} मिनट"},
+   mr:{tt_boards:"बोर्ड",tt_now:"आता",tt_lock_now:"आता अभ्यासाची वेळ · {t} ला उघडेल",tt_free_now:"आता मोकळा · पुढील अभ्यास {t} पासून",tt_done:"आजचा अभ्यास पूर्ण 🎉",tt_open:"या वेळेत उघडे",tt_shut:"या वेळेत लॉक",tt_free_d:"सर्व ॲप्स उघडे. PadhaiLock पुढच्या स्लॉटची वाट पाहते.",tt_hint:"एखाद्या स्लॉटवर टॅप करा आणि त्या वेळी फोनवर काय उघडे आहे ते पाहा",tt_lec:"मंजूर लेक्चर",tt_pdf:"PDF नोट्स",tt_calls:"कॉल (तुमची निवड)",tt_games:"गेम",tt_min:"{n} मिनिटे"},
+   bn:{tt_boards:"বোর্ড",tt_now:"এখন",tt_lock_now:"এখন পড়ার সময় · {t}-এ খুলবে",tt_free_now:"এখন ফ্রি · পরের পড়া {t} থেকে",tt_done:"আজকের পড়া শেষ 🎉",tt_open:"এই সময়ে খোলা",tt_shut:"এই সময়ে লক",tt_free_d:"সব অ্যাপ খোলা। PadhaiLock পরের স্লটের অপেক্ষায় থাকে।",tt_hint:"কোনো স্লটে ট্যাপ করে দেখুন সেই সময় ফোনে কী খোলা",tt_lec:"অনুমোদিত লেকচার",tt_pdf:"PDF নোট",tt_calls:"কল (আপনার পছন্দ)",tt_games:"গেম",tt_min:"{n} মিনিট"},
+   ta:{tt_boards:"போர்டு",tt_now:"இப்போது",tt_lock_now:"இப்போது படிப்பு நேரம் · {t} மணிக்குத் திறக்கும்",tt_free_now:"இப்போது ஓய்வு · அடுத்த படிப்பு {t}",tt_done:"இன்றைய படிப்பு முடிந்தது 🎉",tt_open:"இந்த நேரத்தில் திறந்திருப்பவை",tt_shut:"இந்த நேரத்தில் பூட்டியவை",tt_free_d:"எல்லா ஆப்களும் திறந்திருக்கும். PadhaiLock அடுத்த நேரத்துக்காகக் காத்திருக்கும்.",tt_hint:"ஒரு நேரத்தைத் தட்டி, அப்போது போனில் என்ன திறந்திருக்கும் என்று பாருங்கள்",tt_lec:"அனுமதித்த லெக்சர்",tt_pdf:"PDF குறிப்புகள்",tt_calls:"அழைப்புகள் (உங்கள் விருப்பம்)",tt_games:"கேம்ஸ்",tt_min:"{n} நிமிடம்"},
+   te:{tt_boards:"బోర్డ్",tt_now:"ఇప్పుడు",tt_lock_now:"ఇప్పుడు చదువు సమయం · {t}కి తెరుచుకుంటుంది",tt_free_now:"ఇప్పుడు ఫ్రీ · తదుపరి చదువు {t}కి",tt_done:"ఈరోజు చదువు పూర్తి 🎉",tt_open:"ఈ సమయంలో తెరిచినవి",tt_shut:"ఈ సమయంలో లాక్",tt_free_d:"అన్ని యాప్‌లు తెరుచుకుంటాయి. PadhaiLock తదుపరి స్లాట్ కోసం వేచి ఉంటుంది.",tt_hint:"ఒక స్లాట్‌ను ట్యాప్ చేసి, ఆ సమయంలో ఫోన్‌లో ఏవి తెరుచుకుంటాయో చూడండి",tt_lec:"అనుమతించిన లెక్చర్",tt_pdf:"PDF నోట్స్",tt_calls:"కాల్స్ (మీ ఇష్టం)",tt_games:"గేమ్స్",tt_min:"{n} నిమిషాలు"}
+  };
+  Object.keys(W).forEach(function(l){ if(!I18N[l]) I18N[l]={}; for(var k in W[l]) I18N[l][k]=W[l][k]; });
+
+  // [start, end, kind, subject or @key, coaching app] — minutes from midnight.
+  var PLANS={
+   NEET:{app:"PW",s:[[390,480,'lock','Biology – Human Physiology'],[960,1050,'lock','Physics – Laws of Motion'],[1050,1080,'free','@tt_break'],[1080,1170,'lock','Chemistry – Organic PYQs'],[1170,1440,'free','@tt_evening']]},
+   JEE:{app:"PW",s:[[390,480,'lock','Maths – Definite Integrals'],[960,1050,'lock','Physics – Rotational Motion'],[1050,1080,'free','@tt_break'],[1080,1170,'lock','Chemistry – Chemical Bonding'],[1170,1440,'free','@tt_evening']]},
+   GATE:{app:"Made Easy",s:[[420,510,'lock','Signals & Systems PYQs'],[960,1050,'lock','Engineering Maths'],[1050,1080,'free','@tt_break'],[1080,1170,'lock','Digital Electronics – Mock test'],[1170,1440,'free','@tt_evening']]},
+   BOARDS:{app:"Unacademy",s:[[390,450,'lock','English – Revision'],[960,1050,'lock','Maths – Integrals'],[1050,1080,'free','@tt_break'],[1080,1140,'lock','Science – Light (Ch. 9)'],[1140,1440,'free','@tt_evening']]}
+  };
+  var root=document.getElementById('tt'); if(!root) return;
+  var list=document.getElementById('ttList'), nowEl=document.getElementById('ttNow'), det=document.getElementById('ttDetail'), hint=document.getElementById('ttHint');
+  var exam='NEET', open=null;
+  function esc(x){ return String(x).replace(/[&<>"]/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c];}); }
+  function fmt(m){ m=m%1440; var h=Math.floor(m/60), mm=m%60, ap=h<12?'AM':'PM', hh=h%12||12; return hh+':'+(mm<10?'0':'')+mm+' '+ap; }
+  function name(x){ return x.charAt(0)==='@' ? T(x.slice(1)) : x; }
+  function nowMin(){ var d=new Date(); return d.getHours()*60+d.getMinutes(); }
+  function current(){ var n=nowMin(), s=PLANS[exam].s; for(var i=0;i<s.length;i++){ if(n>=s[i][0]&&n<s[i][1]) return i; } return -1; }
+  function status(){
+    var n=nowMin(), s=PLANS[exam].s, c=current(), html, cls;
+    if(c>=0 && s[c][2]==='lock'){ cls='lock'; html=T('tt_lock_now').replace('{t}',fmt(s[c][1])); }
+    else { var nx=null; for(var i=0;i<s.length;i++){ if(s[i][2]==='lock'&&s[i][0]>n){ nx=s[i]; break; } }
+      cls='free'; html = nx ? T('tt_free_now').replace('{t}',fmt(nx[0])) : T('tt_done'); }
+    nowEl.className='tt-now '+cls; nowEl.innerHTML='<span class="pulse" aria-hidden="true"></span><span>'+esc(html)+'</span>'; nowEl.hidden=false;
+  }
+  function detail(i){
+    var p=PLANS[exam], x=p.s[i];
+    if(x[2]==='lock'){
+      det.innerHTML='<h4>'+esc(T('tt_open'))+'</h4><div class="tt-chips"><span class="tt-chip">▶ '+esc(T('tt_lec'))+'</span><span class="tt-chip">📄 '+esc(T('tt_pdf'))+'</span><span class="tt-chip">🎓 '+esc(p.app)+'</span><span class="tt-chip">📞 '+esc(T('tt_calls'))+'</span></div>'+
+        '<h4>'+esc(T('tt_shut'))+'</h4><div class="tt-chips"><span class="tt-chip no">Instagram</span><span class="tt-chip no">Shorts</span><span class="tt-chip no">'+esc(T('tt_games'))+'</span><span class="tt-chip no">WhatsApp</span></div>';
+    } else {
+      det.innerHTML='<p>✓ '+esc(T('tt_free_d'))+'</p>';
+    }
+    det.hidden=false;
+  }
+  function render(){
+    var p=PLANS[exam], c=current();
+    if(open===null){ open = c>=0 ? c : 0; }
+    list.innerHTML=p.s.map(function(x,i){
+      var lock=x[2]==='lock', dur=x[1]-x[0];
+      var sub = lock ? '<small>'+esc(T('tt_min').replace('{n}',dur))+'</small>' : '';
+      var badge = i===c ? '<span class="tt-badge">'+esc(T('tt_now'))+'</span>' : '';
+      return '<li><button type="button" class="tt-slot '+(lock?'is-lock':'is-free')+(i===c?' is-now':'')+'" data-i-slot="'+i+'" aria-expanded="'+(i===open)+'" aria-controls="ttDetail">'+
+        '<span class="tt-dot" aria-hidden="true"></span><time>'+fmt(x[0])+'</time><span class="tt-name">'+esc(name(x[3]))+badge+sub+'</span>'+
+        '<span class="tagpill '+(lock?'t-lock':'t-free')+'">'+esc(T(lock?'tt_lock':'tt_free'))+'</span></button></li>';
+    }).join('');
+    status(); detail(open); hint.hidden=false;
+  }
+  list.addEventListener('click',function(e){ var b=e.target.closest('[data-i-slot]'); if(!b) return; open=+b.getAttribute('data-i-slot'); render(); var nb=list.querySelector('[data-i-slot="'+open+'"]'); if(nb) nb.focus(); });
+  root.querySelectorAll('.tt-tabs button').forEach(function(b){ b.addEventListener('click',function(){
+    exam=b.getAttribute('data-exam'); open=null;
+    root.querySelectorAll('.tt-tabs button').forEach(function(o){ o.setAttribute('aria-pressed', o===b?'true':'false'); });
+    render(); }); });
+  var prev=window.__onLang; window.__onLang=function(){ if(prev) prev(); render(); };
+  // The language was applied before this script ran: re-apply the new keys' text now.
+  root.querySelectorAll('[data-i]').forEach(function(el){ el.textContent=T(el.dataset.i); });
+  render(); setInterval(status,60000);
+})();
+</script>
 </body>
 </html>
