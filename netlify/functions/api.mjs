@@ -1,4 +1,7 @@
 // One Netlify function serving /api/<name>, giving each handler in api/ the (req, res) shape it expects.
+// Imported here as well so Netlify packs these into the function (the handlers only require() them).
+import "razorpay";
+import "@netlify/blobs";
 import admin from "../../api/admin.js";
 import createOrder from "../../api/create-order.js";
 import feedback from "../../api/feedback.js";
