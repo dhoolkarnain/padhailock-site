@@ -1,6 +1,6 @@
 // Institute licence codes: "PL1.<payload>.<signature>", signed with ECDSA P-256 (SHA-256).
 // The app checks the signature with the matching public key, so codes can't be invented or edited.
-// LICENSE_PRIVATE_KEY = base64 of the PKCS#8 DER private key (Vercel env / .env only — never in the repo).
+// LICENSE_PRIVATE_KEY = base64 of the PKCS#8 DER private key (host settings / .env only — never in the repo).
 const crypto = require("crypto");
 
 const PRICE_PER_SEAT = 49900;       // Institute: ₹499 per student per year, in paise

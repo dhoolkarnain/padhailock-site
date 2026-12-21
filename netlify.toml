@@ -1,0 +1,8 @@
+# Website and payment server on Netlify. Secrets are set in Netlify's own settings, never here.
+[build]
+  command = "node netlify/build.js"
+  publish = "dist"
+
+[functions]
+  directory = "netlify/functions"
+  node_bundler = "esbuild"

@@ -13,7 +13,7 @@ const { issue } = require("./_license");
 module.exports = async (req, res) => {
   if (cors(req, res)) return;
   if (!isAdmin(req)) return res.status(401).json({ error: "Wrong or missing admin token" });
-  if (!configured()) return res.status(503).json({ error: "Blob storage is not connected (BLOB_READ_WRITE_TOKEN)" });
+  if (!configured()) return res.status(503).json({ error: "Storage is not available on this server" });
 
   try {
     if (req.method === "GET") {

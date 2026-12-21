@@ -1,28 +1,27 @@
-// Tiny storage for feedback, special-subscription requests and the owner's decisions (Vercel Blob).
-// Every record is a new, write-once JSON file with a random name, so nothing is ever overwritten and
-// reads (via list) are always fresh. Needs BLOB_READ_WRITE_TOKEN (added by Vercel when you create a Blob store).
-const { put, list } = require("@vercel/blob");
+// Tiny storage for feedback, special-subscription requests, the owner's decisions and the leaderboard
+// (Netlify Blobs). Records have unique names and start with the time, so the newest sort first by name.
+const crypto = require("crypto");
+const { getStore } = require("@netlify/blobs");
 
-const configured = () => !!process.env.BLOB_READ_WRITE_TOKEN;
+const store = () => getStore({ name: "padhailock", consistency: "strong" });
+// Netlify sets this inside its functions; without it there is nowhere to keep records.
+const configured = () => !!(process.env.NETLIFY_BLOBS_CONTEXT || globalThis.netlifyBlobsContext);
+
+const put = (path, data) => store().set(path, data);
+const list = async (prefix) => (await store().list({ prefix })).blobs.map((b) => b.key);
+const del = (keys) => Promise.all(keys.map((k) => store().delete(k)));
 
 async function save(prefix, data) {
-  await put(`${prefix}/${Date.now()}.json`, JSON.stringify({ ...data, at: new Date().toISOString() }), {
-    access: "public", addRandomSuffix: true, contentType: "application/json",
-  });
+  await put(`${prefix}/${Date.now()}-${crypto.randomBytes(6).toString("hex")}.json`, JSON.stringify({ ...data, at: new Date().toISOString() }));
 }
+
+const timeOf = (key) => Number(key.split("/").pop().split("-")[0]) || 0;
 
 /** All records under a prefix, newest first. */
 async function load(prefix, limit = 200) {
-  const out = [];
-  let cursor;
-  do {
-    const r = await list({ prefix: prefix + "/", cursor, limit: 1000 });
-    out.push(...r.blobs);
-    cursor = r.hasMore ? r.cursor : undefined;
-  } while (cursor && out.length < 5000);
-  out.sort((a, b) => new Date(b.uploadedAt) - new Date(a.uploadedAt));
-  const items = await Promise.all(out.slice(0, limit).map(async (b) => {
-    try { return { ...(await (await fetch(b.url, { cache: "no-store" })).json()), _path: b.pathname }; } catch { return null; }
+  const keys = (await list(prefix + "/")).sort((a, b) => timeOf(b) - timeOf(a)).slice(0, limit);
+  const items = await Promise.all(keys.map(async (key) => {
+    try { const v = await store().get(key, { type: "json" }); return v && { ...v, _path: key }; } catch { return null; }
   }));
   return items.filter(Boolean);
 }
@@ -43,4 +42,4 @@ function isAdmin(req) {
   return require("crypto").timingSafeEqual(Buffer.from(given), Buffer.from(t));
 }
 
-module.exports = { configured, save, load, validDevice, latestDecision, isAdmin };
+module.exports = { configured, put, list, del, save, load, validDevice, latestDecision, isAdmin };

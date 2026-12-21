@@ -6,9 +6,8 @@
 // hash of it is. Each entry is one file whose NAME holds the data, so the board is a single cheap listing:
 //   lb/<week>/<minutes, 5 digits>~<hash>~<nick>~<cc>
 const crypto = require("crypto");
-const { put, list, del } = require("@vercel/blob");
 const { cors, body } = require("./_razorpay");
-const { configured, validDevice } = require("./_store");
+const { configured, validDevice, put, list, del } = require("./_store");
 
 const MAX_WEEK_MIN = 7 * 16 * 60;   // nobody studies more than 16 h a day
 
@@ -45,13 +44,7 @@ function parse(pathname) {
 }
 
 async function entries(week) {
-  const out = [];
-  let cursor;
-  do {
-    const r = await list({ prefix: `lb/${week}/`, cursor, limit: 1000 });
-    for (const b of r.blobs) { const e = parse(b.pathname); if (e) out.push({ ...e, url: b.url }); }
-    cursor = r.hasMore ? r.cursor : undefined;
-  } while (cursor && out.length < 20000);
+  const out = (await list(`lb/${week}/`)).map(parse).filter(Boolean);
   // Highest minutes first; earlier finisher wins a tie (name order is stable enough).
   out.sort((a, b) => b.minutes - a.minutes || (a.pathname < b.pathname ? -1 : 1));
   return out;
@@ -81,7 +74,7 @@ module.exports = async (req, res) => {
     let all = await entries(week.key);
     const mine = all.filter((e) => e.hash === hash);
     if (b.leave) {
-      if (mine.length) await del(mine.map((e) => e.url));
+      if (mine.length) await del(mine.map((e) => e.pathname));
       return res.status(200).json(view(all.filter((e) => e.hash !== hash), hash, week));
     }
     const nick = cleanNick(b.nick);
@@ -92,8 +85,8 @@ module.exports = async (req, res) => {
     const before = mine.reduce((m, e) => Math.max(m, e.minutes), 0);
     minutes = Math.max(minutes, before);
     const path = `lb/${week.key}/${String(minutes).padStart(5, "0")}~${hash}~${nick.replace(/ /g, "_")}~${cleanCc(b.cc)}`;
-    await put(path, "1", { access: "public", addRandomSuffix: false, allowOverwrite: true, contentType: "text/plain" });
-    const stale = mine.filter((e) => e.pathname !== path).map((e) => e.url);
+    await put(path, "1");
+    const stale = mine.filter((e) => e.pathname !== path).map((e) => e.pathname);
     if (stale.length) await del(stale);
     all = await entries(week.key);
     return res.status(200).json(view(all, hash, week));

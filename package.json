@@ -1,12 +1,12 @@
 {
   "name": "padhailock-site",
   "private": true,
-  "description": "PadhaiLock website + Razorpay serverless API (Vercel)",
+  "description": "PadhaiLock website + Razorpay serverless API (Netlify)",
   "engines": {
     "node": ">=18"
   },
   "dependencies": {
-    "@vercel/blob": "^2.9.0",
+    "@netlify/blobs": "^11.1.15",
     "razorpay": "^2.9.8"
   }
 }

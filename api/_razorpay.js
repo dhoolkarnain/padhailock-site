@@ -1,5 +1,5 @@
-// Shared helpers for the Razorpay serverless functions (Vercel).
-// Keys come only from environment variables (Vercel → Settings → Environment Variables, or .env locally).
+// Shared helpers for the Razorpay serverless functions (Netlify).
+// Keys come only from environment variables (Netlify → Site configuration → Environment variables, or .env locally).
 const Razorpay = require("razorpay");
 
 /**
@@ -20,9 +20,9 @@ const PLANS = {
   institute: { amount: null, label: "PadhaiLock Institute plan" },
 };
 
-// Pages allowed to call this API from another site (GitHub Pages). Same-site calls on Vercel need no CORS.
+// Pages allowed to call this API from another site (GitHub Pages). Same-site calls on Netlify need no CORS.
 const ALLOWED_ORIGINS = (process.env.ALLOWED_ORIGINS ||
-  "https://padhailock.com,https://www.padhailock.com,https://padhailock-site.vercel.app,https://dhoolkarnain.github.io")
+  "https://padhailock.com,https://www.padhailock.com,https://dhoolkarnain.github.io")
   .split(",").map((s) => s.trim()).filter(Boolean);
 
 function cors(req, res) {
@@ -49,7 +49,7 @@ function client() {
   return new Razorpay({ key_id: id, key_secret: secret });
 }
 
-/** Vercel parses JSON bodies; this also copes with a raw string body (local tests). */
+/** Parses a JSON body; this also copes with a raw string body (local tests). */
 function body(req) {
   if (!req.body) return {};
   if (typeof req.body === "string") { try { return JSON.parse(req.body); } catch { return {}; } }
