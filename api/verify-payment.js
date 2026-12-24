@@ -2,9 +2,7 @@
 // Success only if HMAC-SHA256(order_id + "|" + payment_id, KEY_SECRET) equals the signature.
 const crypto = require("crypto");
 const { cors, keys, client, body } = require("./_razorpay");
-const { issue, seatsFor } = require("./_license");
-const { PLANS } = require("./_razorpay");
-const { reportExternalTransaction } = require("./_google");
+const { fulfil } = require("./_fulfil");
 
 module.exports = async (req, res) => {
   if (cors(req, res)) return;
@@ -36,17 +34,8 @@ module.exports = async (req, res) => {
         order = await rzp.orders.fetch(orderId);
       }
     }
-    if (order.notes && order.notes.plan === "institute" && order.status === "paid") {
-      licenseStatus = "issued";
-      license = issue({ institute: order.notes.institute || "Institute", seats: seatsFor(order.amount_paid || order.amount, order.currency), ref: orderId });
-    } else if (order.notes && PLANS[order.notes.plan] && /^(family|solo)_/.test(order.notes.plan) && order.status === "paid") {
-      // Family plan bought in the app: a code that works only on the buyer's phone, plus Google's report.
-      licenseStatus = "issued";
-      license = issue({ institute: order.notes.plan.startsWith("solo_") ? "Solo plan" : "Family plan", seats: 1, days: PLANS[order.notes.plan].days, ref: `fam:${order.notes.device}:${orderId}` });
-      const utoken = [0, 1, 2, 3].map((i) => order.notes["ut" + i] || "").join("");
-      google = await reportExternalTransaction({ externalTransactionToken: utoken, orderId, amountPaise: order.amount_paid || order.amount });
-      if (google.startsWith("failed")) console.error("google report:", google, orderId);
-    }
+    const r = await fulfil(order);
+    licenseStatus = r.status; license = r.license || null; google = r.google;
   } catch (e) {
     console.error("licence issue failed:", e.message);
     // Tell the admin which setting is wrong (never the key itself).

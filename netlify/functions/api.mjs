@@ -6,11 +6,13 @@ import admin from "../../api/admin.js";
 import createOrder from "../../api/create-order.js";
 import feedback from "../../api/feedback.js";
 import leaderboard from "../../api/leaderboard.js";
+import payStatus from "../../api/pay-status.js";
+import razorpayWebhook from "../../api/razorpay-webhook.js";
 import recover from "../../api/recover.js";
 import request from "../../api/request.js";
 import verifyPayment from "../../api/verify-payment.js";
 
-const ROUTES = { admin, "create-order": createOrder, feedback, leaderboard, recover, request, "verify-payment": verifyPayment };
+const ROUTES = { admin, "create-order": createOrder, feedback, leaderboard, "pay-status": payStatus, "razorpay-webhook": razorpayWebhook, recover, request, "verify-payment": verifyPayment };
 
 export default async function (event) {
   const url = new URL(event.url);
