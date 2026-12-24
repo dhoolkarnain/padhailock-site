@@ -1,16 +1,22 @@
-// Live leaderboard (opt-in) for the last hour, last 24 hours, last 7 days and last 30 days.
+// Live leaderboard (opt-in): EVERY student who joined, ranked for the last hour, 24 hours, 7 days or 30 days.
 //   GET  /api/leaderboard?device=<install id>&period=h|d|w|m
-//        -> { period, endsAt, total, top: [{rank,nick,cc,minutes,me}], me: {rank,minutes,nick} | null }
-//   POST /api/leaderboard { device, nick, cc, h, d, w, m, period }   (join or update; h/d/w/m = focus minutes in those windows)
+//        -> { period, now, total, top: [{rank,nick,cc,minutes,me,live,h,d,w,m}], me: {rank,minutes,nick,live,h,d,w,m} | null }
+//   POST /api/leaderboard { v:3, device, nick, cc, now, s:[[begin,end],...], live, quiet, period, h,d,w,m,minutes }
+//        (join or update. s = finished study sessions of the last 30 days as [begin, end] in ms; live = when the session
+//         running right now began, or null; now = the phone's clock, to correct a wrong clock. h/d/w/m/minutes are the
+//         older totals, kept so a website that doesn't know "s" yet still works.)
+//   POST /api/leaderboard { device, nick, cc, h, d, w, m, period }    (apps that send only four totals)
 //   POST /api/leaderboard { device, nick, cc, minutes }               (older app versions: minutes since Monday, counted as 7 days)
 //   POST /api/leaderboard { device, leave: true }                     (remove me)
-// Only a nickname, a country code and four minute totals are kept. The install id is never stored: a one-way
-// hash of it is. Each student is one file whose NAME holds the data, so the board is a single cheap listing:
-//   lb2/<hash>~<nick>~<cc>~<h>~<d>~<w>~<m>~<time of last update, ms>
-// A total only counts while its window is still open: a student who last reported 3 hours ago has 0 in "1 hour".
+// What is kept per student: a nickname, a country code and the times of the finished study sessions of the last 30 days.
+// The install id is never stored: a one-way hash of it is. The server works the four totals out each time the board is
+// read, from the session times, so "last hour" really counts down and a session in progress counts while it runs.
+//   lb3/<hash>                 JSON { nick, cc, at, s: [[begin,end],...], live: {from, upTo} | null }
+// Older formats still read: lb2/<hash>~<nick>~<cc>~<h>~<d>~<w>~<m>~<time> (four totals in the name; a total only counts
+// while its window is still open) and lb/<week>/... (the first, weekly board).
 const crypto = require("crypto");
 const { cors, body } = require("./_razorpay");
-const { configured, validDevice, put, list, del } = require("./_store");
+const { configured, validDevice, put, list, del, getJson } = require("./_store");
 
 const HOUR = 3_600_000;
 /** period key -> window length and the most anyone can believably study in it (16 h a day). */
@@ -22,6 +28,10 @@ const PERIODS = {
 };
 const ORDER = ["h", "d", "w", "m"];
 const KEEP_MS = 35 * 24 * HOUR;   // an entry nobody updated for this long is dropped
+const DAY = 24 * HOUR;
+const LIVE_MS = 150_000;          // a phone that reported this recently is "studying now"; later, its running session stops counting
+const MAX_SESSIONS = 400;         // sessions kept per student (30 days)
+const MAX_ROWS = 1000;            // rows sent back: everyone, up to this many
 
 const hashOf = (device) => crypto.createHash("sha256").update("padhailock-lb:" + device).digest("hex").slice(0, 16);
 
@@ -79,25 +89,77 @@ async function legacyEntries() {
   return [...newest.values()];
 }
 
-async function entries() {
-  const current = (await list("lb2/")).map(parse).filter(Boolean);
-  const have = new Set(current.map((e) => e.hash));
-  return current.concat((await legacyEntries()).filter((e) => !have.has(e.hash)));
+/** A student's record in the exact format: lb3/<hash> */
+function parseExact(key, j) {
+  const hash = key.split("/").pop();
+  if (!hash || !j || typeof j.nick !== "string" || !Array.isArray(j.s)) return null;
+  const s = j.s.filter((x) => Array.isArray(x) && Number.isFinite(x[0]) && Number.isFinite(x[1]) && x[1] > x[0]).sort((p, q) => p[0] - q[0]);
+  const live = j.live && Number.isFinite(j.live.from) && Number.isFinite(j.live.upTo) ? { from: j.live.from, upTo: j.live.upTo } : null;
+  return { hash, nick: j.nick, cc: j.cc || "XX", at: Number(j.at) || 0, exact: true, s, live, pathname: key };
 }
 
-/** The board for one period: students with minutes, most first; ties go to whoever reported first. */
+let cache = { at: 0, all: null };
+const clearCache = () => { cache = { at: 0, all: null }; };
+
+async function entries() {
+  if (cache.all && Date.now() - cache.at < 2000) return cache.all.slice();
+  const exact = (await Promise.all((await list("lb3/")).map(async (k) => parseExact(k, await getJson(k))))).filter(Boolean);
+  const have = new Set(exact.map((e) => e.hash));
+  const snaps = (await list("lb2/")).map(parse).filter(Boolean).filter((e) => !have.has(e.hash));
+  snaps.forEach((e) => have.add(e.hash));
+  const all = exact.concat(snaps, (await legacyEntries()).filter((e) => !have.has(e.hash)));
+  cache = { at: Date.now(), all };
+  return all.slice();
+}
+
+/** Minutes covered by the union of [begin,end] intervals (sorted by begin) inside [from, now]. Overlaps never count twice. */
+function unionMinutes(ivs, from, now) {
+  let total = 0, curB = null, curE = null;
+  for (const [b0, e0] of ivs) {
+    const b = Math.max(b0, from), e = Math.min(e0, now);
+    if (e <= b) continue;
+    if (curE === null || b > curE) { if (curE !== null) total += curE - curB; curB = b; curE = e; }
+    else if (e > curE) curE = e;
+  }
+  if (curE !== null) total += curE - curB;
+  return Math.floor(total / 60_000);
+}
+
+/** One student's four totals at this moment, and whether they are studying right now. */
+function windowsOf(e, now) {
+  const out = {};
+  if (e.exact) {
+    const ivs = e.s.slice();
+    const studying = !!e.live && now - e.live.upTo < LIVE_MS && now >= e.live.from;
+    // A session in progress counts up to now while its phone keeps reporting; if it stopped reporting, only up to its last report.
+    if (e.live) { ivs.push([e.live.from, studying ? now : Math.min(now, e.live.upTo)]); ivs.sort((p, q) => p[0] - q[0]); }
+    let floor = 0;
+    ORDER.forEach((k) => { out[k] = Math.max(floor, Math.min(PERIODS[k].cap, unionMinutes(ivs, now - PERIODS[k].ms, now))); floor = out[k]; });
+    return { ...out, studying };
+  }
+  ORDER.forEach((k) => { out[k] = minutesIn(e, k, now); });
+  return { ...out, studying: false };
+}
+
+/**
+ * The board for one period: EVERY student, most minutes first. Equal minutes share a rank (1, 2, 2, 4) and are listed
+ * by nickname; students with no minutes in this period come last, all on the same rank. Everyone has a number rank.
+ */
 function view(all, hash, period, now = Date.now()) {
-  const rows = all.map((e) => ({ e, minutes: minutesIn(e, period, now) }));
-  const ranked = rows.filter((r) => r.minutes > 0).sort((a, b) => b.minutes - a.minutes || a.e.at - b.e.at || (a.e.hash < b.e.hash ? -1 : 1));
-  const top = ranked.slice(0, 50).map((r, i) => ({ rank: i + 1, nick: r.e.nick, cc: r.e.cc, minutes: r.minutes, me: r.e.hash === hash }));
-  const i = ranked.findIndex((r) => r.e.hash === hash);
+  const rows = all.filter((e) => now - e.at <= KEEP_MS).map((e) => { const w = windowsOf(e, now); return { e, w, minutes: w[period] }; });
+  rows.sort((a, b) => b.minutes - a.minutes || (b.w.studying ? 1 : 0) - (a.w.studying ? 1 : 0)
+    || a.e.nick.toLowerCase().localeCompare(b.e.nick.toLowerCase()) || (a.e.hash < b.e.hash ? -1 : 1));
+  let prev = -1, rank = 0;
+  rows.forEach((r, i) => { if (r.minutes !== prev) { rank = i + 1; prev = r.minutes; } r.rank = rank; });
+  const shape = (r) => ({ rank: r.rank, nick: r.e.nick, cc: r.e.cc, minutes: r.minutes, live: r.w.studying, h: r.w.h, d: r.w.d, w: r.w.w, m: r.w.m });
   const mine = rows.find((r) => r.e.hash === hash);
   return {
     period,
+    now,
     endsAt: new Date(now + PERIODS[period].ms).toISOString(),
-    total: all.length,
-    top,
-    me: mine ? { rank: i < 0 ? null : i + 1, minutes: mine.minutes, nick: mine.e.nick } : null,
+    total: rows.length,
+    top: rows.slice(0, MAX_ROWS).map((r) => ({ ...shape(r), me: r.e.hash === hash })),
+    me: mine ? { ...shape(mine) } : null,
   };
 }
 
@@ -116,6 +178,28 @@ function totals(b) {
   return out;
 }
 
+/** What the phone sent as session times, made safe: whole ms, shifted to this server's clock, nothing in the future. */
+function cleanSessions(b, now) {
+  const given = Number(b.now);
+  const diff = Number.isFinite(given) && given > 0 ? now - given : 0;
+  const skew = Math.abs(diff) >= 60_000 && Math.abs(diff) <= 7 * DAY ? diff : 0;   // a wrong phone clock is corrected; network delay is not
+  const oldest = now - 31 * DAY;
+  const s = [];
+  for (const x of Array.isArray(b.s) ? b.s : []) {
+    if (!Array.isArray(x)) continue;
+    const bg = Math.floor(Number(x[0])) + skew;
+    const en = Math.min(Math.floor(Number(x[1])) + skew, now);
+    if (!Number.isFinite(bg) || !Number.isFinite(en) || en <= bg || en - bg > DAY || en < oldest) continue;
+    s.push([bg, en]);
+  }
+  s.sort((p, q) => p[0] - q[0]);
+  const lf = Number(b.live);
+  let live = null;
+  // A phone clock a few seconds ahead of ours must not drop the session that is running (only the first report is affected).
+  if (Number.isFinite(lf) && lf > 0) { const f = Math.floor(lf) + skew; if (f <= now + 60_000 && now - f <= DAY) live = { from: Math.min(f, now), upTo: now }; }
+  return { s: s.slice(-MAX_SESSIONS), live };
+}
+
 module.exports = async (req, res) => {
   if (cors(req, res)) return;
   if (!configured()) return res.status(503).json({ error: "The leaderboard isn't available right now." });
@@ -132,19 +216,39 @@ module.exports = async (req, res) => {
     const hash = hashOf(b.device);
     const period = periodOf(String(b.period || ""));
     const now = Date.now();
-    let all = await entries();
-    const mine = all.filter((e) => e.hash === hash);
     if (b.leave) {
       // Remove every file of mine, including old weekly ones the list may not show because a newer file hides them.
+      const all = await entries();
+      const mine = all.filter((e) => e.hash === hash);
       const old = (await list("lb/")).filter((k) => (k.split("/")[2] || "").split("~")[1] === hash);
       if (mine.length || old.length) await del(mine.map((e) => e.pathname).concat(old));
+      clearCache();
       return res.status(200).json(view(all.filter((e) => e.hash !== hash), hash, period, now));
     }
     const nick = cleanNick(b.nick);
     if (!nick) return res.status(400).json({ error: "Nickname: 2–16 letters or digits, nothing rude." });
+    if (Array.isArray(b.s)) {
+      // The exact format: the times of the sessions, so every window is counted correctly whenever the board is read.
+      const { s, live } = cleanSessions(b, now);
+      const path = `lb3/${hash}`;
+      const had = !!(await getJson(path));
+      await put(path, JSON.stringify({ nick, cc: cleanCc(b.cc), at: now, s, live }));
+      clearCache();
+      if (b.quiet && had) return res.status(200).json({ ok: true, now });   // a heartbeat: nothing to draw, nothing to tidy
+      // First time in this format (or the page asking for the board): retire my older files and anyone nobody has updated for over a month.
+      const all = await entries();
+      const stale = all.filter((e) => (e.hash === hash && !e.exact) || now - e.at > KEEP_MS).map((e) => e.pathname);
+      (await list("lb/")).forEach((k) => { if ((k.split("/")[2] || "").split("~")[1] === hash && !stale.includes(k)) stale.push(k); });
+      (await list("lb2/")).forEach((k) => { if (k.split("/")[1].split("~")[0] === hash && !stale.includes(k)) stale.push(k); });   // snapshots hidden behind my new record
+      if (stale.length) { await del(stale); clearCache(); }
+      if (b.quiet) return res.status(200).json({ ok: true, now });
+      return res.status(200).json(view(all.filter((e) => !stale.includes(e.pathname)), hash, period, now));
+    }
+    let all = await entries();
     const t = totals(b);
     const path = `lb2/${hash}~${nick.replace(/ /g, "_")}~${cleanCc(b.cc)}~${t.h}~${t.d}~${t.w}~${t.m}~${now}`;
     await put(path, "1");
+    clearCache();
     // Drop my older file, and anyone nobody has updated for over a month.
     // (this also retires my old weekly file, now that my totals are in the new format)
     const stale = all.filter((e) => e.hash === hash || now - e.at > KEEP_MS).map((e) => e.pathname).filter((p) => p !== path);
@@ -157,4 +261,4 @@ module.exports = async (req, res) => {
     return res.status(500).json({ error: "The leaderboard couldn't load. Please try again." });
   }
 };
-module.exports.parseLegacy = parseLegacy; module.exports.mondayOf = mondayOf; module.exports.cleanNick = cleanNick; module.exports.parse = parse; module.exports.view = view; module.exports.totals = totals;
+module.exports.parseLegacy = parseLegacy; module.exports.cleanSessions = cleanSessions; module.exports.windowsOf = windowsOf; module.exports.parseExact = parseExact; module.exports._clearCache = clearCache; module.exports.mondayOf = mondayOf; module.exports.cleanNick = cleanNick; module.exports.parse = parse; module.exports.view = view; module.exports.totals = totals;

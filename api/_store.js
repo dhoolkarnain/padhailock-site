@@ -10,6 +10,8 @@ const configured = () => !!(process.env.NETLIFY_BLOBS_CONTEXT || globalThis.netl
 const put = (path, data) => store().set(path, data);
 const list = async (prefix) => (await store().list({ prefix })).blobs.map((b) => b.key);
 const del = (keys) => Promise.all(keys.map((k) => store().delete(k)));
+/** One JSON record by its exact name, or null when there is none. */
+const getJson = async (key) => { try { return await store().get(key, { type: "json" }); } catch { return null; } };
 
 async function save(prefix, data) {
   await put(`${prefix}/${Date.now()}-${crypto.randomBytes(6).toString("hex")}.json`, JSON.stringify({ ...data, at: new Date().toISOString() }));
@@ -42,4 +44,4 @@ function isAdmin(req) {
   return require("crypto").timingSafeEqual(Buffer.from(given), Buffer.from(t));
 }
 
-module.exports = { configured, put, list, del, save, load, validDevice, latestDecision, isAdmin };
+module.exports = { configured, put, list, del, getJson, save, load, validDevice, latestDecision, isAdmin };
