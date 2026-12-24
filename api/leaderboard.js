@@ -1,28 +1,27 @@
-// Live weekly leaderboard (opt-in).
-//   GET  /api/leaderboard?device=<install id>   -> { week, endsAt, total, top: [{rank,nick,cc,minutes}], me: {rank,minutes,nick} | null }
-//   POST /api/leaderboard { device, nick, cc, minutes }   (join or update; minutes = focus minutes this week)
-//   POST /api/leaderboard { device, leave: true }          (remove me)
-// Only a nickname, a country code and this week's minutes are kept. The install id is never stored: a one-way
-// hash of it is. Each entry is one file whose NAME holds the data, so the board is a single cheap listing:
-//   lb/<week>/<minutes, 5 digits>~<hash>~<nick>~<cc>
+// Live leaderboard (opt-in) for the last hour, last 24 hours, last 7 days and last 30 days.
+//   GET  /api/leaderboard?device=<install id>&period=h|d|w|m
+//        -> { period, endsAt, total, top: [{rank,nick,cc,minutes,me}], me: {rank,minutes,nick} | null }
+//   POST /api/leaderboard { device, nick, cc, h, d, w, m, period }   (join or update; h/d/w/m = focus minutes in those windows)
+//   POST /api/leaderboard { device, nick, cc, minutes }               (older app versions: minutes since Monday, counted as 7 days)
+//   POST /api/leaderboard { device, leave: true }                     (remove me)
+// Only a nickname, a country code and four minute totals are kept. The install id is never stored: a one-way
+// hash of it is. Each student is one file whose NAME holds the data, so the board is a single cheap listing:
+//   lb2/<hash>~<nick>~<cc>~<h>~<d>~<w>~<m>~<time of last update, ms>
+// A total only counts while its window is still open: a student who last reported 3 hours ago has 0 in "1 hour".
 const crypto = require("crypto");
 const { cors, body } = require("./_razorpay");
 const { configured, validDevice, put, list, del } = require("./_store");
 
-const MAX_WEEK_MIN = 7 * 16 * 60;   // nobody studies more than 16 h a day
-
-/** ISO week key like "2026-W51" and when it ends (Monday 00:00 UTC). */
-function weekOf(now = new Date()) {
-  const d = new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), now.getUTCDate()));
-  const day = d.getUTCDay() || 7;
-  const monday = new Date(d); monday.setUTCDate(d.getUTCDate() - day + 1);
-  const thursday = new Date(monday); thursday.setUTCDate(monday.getUTCDate() + 3);
-  const year = thursday.getUTCFullYear();
-  const jan1 = new Date(Date.UTC(year, 0, 1));
-  const week = Math.ceil(((thursday - jan1) / 86_400_000 + 1) / 7);
-  const ends = new Date(monday); ends.setUTCDate(monday.getUTCDate() + 7);
-  return { key: `${year}-W${String(week).padStart(2, "0")}`, endsAt: ends.toISOString(), daysSoFar: day };
-}
+const HOUR = 3_600_000;
+/** period key -> window length and the most anyone can believably study in it (16 h a day). */
+const PERIODS = {
+  h: { ms: HOUR, cap: 60 },
+  d: { ms: 24 * HOUR, cap: 16 * 60 },
+  w: { ms: 7 * 24 * HOUR, cap: 7 * 16 * 60 },
+  m: { ms: 30 * 24 * HOUR, cap: 30 * 16 * 60 },
+};
+const ORDER = ["h", "d", "w", "m"];
+const KEEP_MS = 35 * 24 * HOUR;   // an entry nobody updated for this long is dropped
 
 const hashOf = (device) => crypto.createHash("sha256").update("padhailock-lb:" + device).digest("hex").slice(0, 16);
 
@@ -34,65 +33,90 @@ function cleanNick(s) {
   return n;
 }
 const cleanCc = (s) => (/^[A-Za-z]{2}$/.test(String(s || "")) ? String(s).toUpperCase() : "XX");
+const periodOf = (s) => (PERIODS[s] ? s : "w");
 
-/** Parse "lb/<week>/<min>~<hash>~<nick>~<cc>" into an entry. */
+/** Parse "lb2/<hash>~<nick>~<cc>~<h>~<d>~<w>~<m>~<at>" into an entry. */
 function parse(pathname) {
   const f = pathname.split("/").pop().replace(/\.json$/, "");
-  const [min, hash, nick, cc] = f.split("~");
-  if (!/^\d{5}$/.test(min || "") || !hash || !nick) return null;
-  return { minutes: parseInt(min, 10), hash, nick: nick.replace(/_/g, " "), cc: cc || "XX", pathname };
+  const [hash, nick, cc, h, d, w, m, at] = f.split("~");
+  const nums = [h, d, w, m, at].map((x) => (/^\d{1,14}$/.test(x || "") ? parseInt(x, 10) : NaN));
+  if (!hash || !nick || nums.some(Number.isNaN)) return null;
+  return { hash, nick: nick.replace(/_/g, " "), cc: cc || "XX", h: nums[0], d: nums[1], w: nums[2], m: nums[3], at: nums[4], pathname };
 }
 
-async function entries(week) {
-  const out = (await list(`lb/${week}/`)).map(parse).filter(Boolean);
-  // Highest minutes first; earlier finisher wins a tie (name order is stable enough).
-  out.sort((a, b) => b.minutes - a.minutes || (a.pathname < b.pathname ? -1 : 1));
+/** Minutes a student has in a window right now: 0 once the window has fully passed since their last update. */
+const minutesIn = (e, key, now) => (now - e.at >= PERIODS[key].ms ? 0 : e[key]);
+
+async function entries() {
+  return (await list("lb2/")).map(parse).filter(Boolean);
+}
+
+/** The board for one period: students with minutes, most first; ties go to whoever reported first. */
+function view(all, hash, period, now = Date.now()) {
+  const rows = all.map((e) => ({ e, minutes: minutesIn(e, period, now) }));
+  const ranked = rows.filter((r) => r.minutes > 0).sort((a, b) => b.minutes - a.minutes || a.e.at - b.e.at || (a.e.hash < b.e.hash ? -1 : 1));
+  const top = ranked.slice(0, 50).map((r, i) => ({ rank: i + 1, nick: r.e.nick, cc: r.e.cc, minutes: r.minutes, me: r.e.hash === hash }));
+  const i = ranked.findIndex((r) => r.e.hash === hash);
+  const mine = rows.find((r) => r.e.hash === hash);
+  return {
+    period,
+    endsAt: new Date(now + PERIODS[period].ms).toISOString(),
+    total: all.length,
+    top,
+    me: mine ? { rank: i < 0 ? null : i + 1, minutes: mine.minutes, nick: mine.e.nick } : null,
+  };
+}
+
+/** Clean up what a phone sent: whole minutes, never more than the window allows, never less than a shorter window. */
+function totals(b) {
+  const given = {};
+  ORDER.forEach((k) => { if (b[k] !== undefined) given[k] = Math.floor(Number(b[k]) || 0); });
+  if (!Object.keys(given).length) {
+    // Older app: only "minutes since Monday". Count it as 7 days (and so as 30 days).
+    const old = Math.floor(Number(b.minutes) || 0);
+    given.w = old; given.m = old; given.h = 0; given.d = 0;
+  }
+  const out = {};
+  let floor = 0;
+  ORDER.forEach((k) => { out[k] = Math.max(floor, Math.max(0, Math.min(PERIODS[k].cap, given[k] || 0))); floor = out[k]; });
   return out;
-}
-
-function view(all, hash, week) {
-  const top = all.slice(0, 50).map((e, i) => ({ rank: i + 1, nick: e.nick, cc: e.cc, minutes: e.minutes, me: e.hash === hash }));
-  const i = all.findIndex((e) => e.hash === hash);
-  return { week: week.key, endsAt: week.endsAt, total: all.length, top, me: i < 0 ? null : { rank: i + 1, minutes: all[i].minutes, nick: all[i].nick } };
 }
 
 module.exports = async (req, res) => {
   if (cors(req, res)) return;
   if (!configured()) return res.status(503).json({ error: "The leaderboard isn't available right now." });
-  const week = weekOf();
   try {
     if (req.method === "GET") {
       const device = String(req.query.device || "");
       const hash = validDevice(device) ? hashOf(device) : "";
       res.setHeader("Cache-Control", "no-store");
-      return res.status(200).json(view(await entries(week.key), hash, week));
+      return res.status(200).json(view(await entries(), hash, periodOf(String(req.query.period || ""))));
     }
     if (req.method !== "POST") return res.status(405).json({ error: "Use GET or POST" });
     const b = body(req);
     if (!validDevice(b.device)) return res.status(400).json({ error: "Bad request" });
     const hash = hashOf(b.device);
-    let all = await entries(week.key);
+    const period = periodOf(String(b.period || ""));
+    const now = Date.now();
+    let all = await entries();
     const mine = all.filter((e) => e.hash === hash);
     if (b.leave) {
       if (mine.length) await del(mine.map((e) => e.pathname));
-      return res.status(200).json(view(all.filter((e) => e.hash !== hash), hash, week));
+      return res.status(200).json(view(all.filter((e) => e.hash !== hash), hash, period, now));
     }
     const nick = cleanNick(b.nick);
     if (!nick) return res.status(400).json({ error: "Nickname: 2–16 letters or digits, nothing rude." });
-    // Believable minutes only: at most 16 h a day for the days of this week so far, never less than before.
-    const cap = Math.min(MAX_WEEK_MIN, week.daysSoFar * 16 * 60);
-    let minutes = Math.max(0, Math.min(cap, Math.floor(Number(b.minutes) || 0)));
-    const before = mine.reduce((m, e) => Math.max(m, e.minutes), 0);
-    minutes = Math.max(minutes, before);
-    const path = `lb/${week.key}/${String(minutes).padStart(5, "0")}~${hash}~${nick.replace(/ /g, "_")}~${cleanCc(b.cc)}`;
+    const t = totals(b);
+    const path = `lb2/${hash}~${nick.replace(/ /g, "_")}~${cleanCc(b.cc)}~${t.h}~${t.d}~${t.w}~${t.m}~${now}`;
     await put(path, "1");
-    const stale = mine.filter((e) => e.pathname !== path).map((e) => e.pathname);
+    // Drop my older file, and anyone nobody has updated for over a month.
+    const stale = all.filter((e) => e.hash === hash || now - e.at > KEEP_MS).map((e) => e.pathname).filter((p) => p !== path);
     if (stale.length) await del(stale);
-    all = await entries(week.key);
-    return res.status(200).json(view(all, hash, week));
+    all = all.filter((e) => !stale.includes(e.pathname)).concat(parse(path));
+    return res.status(200).json(view(all, hash, period, now));
   } catch (e) {
     console.error("leaderboard failed:", e.message);
     return res.status(500).json({ error: "The leaderboard couldn't load. Please try again." });
   }
 };
-module.exports.weekOf = weekOf; module.exports.cleanNick = cleanNick; module.exports.parse = parse;
+module.exports.cleanNick = cleanNick; module.exports.parse = parse; module.exports.view = view; module.exports.totals = totals;
