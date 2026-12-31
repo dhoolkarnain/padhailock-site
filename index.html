@@ -195,6 +195,8 @@ section.block{padding-block:64px}
 @media (pointer:coarse){.join p a{display:inline-block;padding:10px 0}}
 /* Tablets: the problem cards turn into wide rows (picture left, text right) instead of one giant picture. */
 @media (min-width:600px) and (max-width:900px){.pgrid{grid-template-columns:1fr}.pcard{flex-direction:row}.pillus{flex:0 0 46%;border-bottom:0;border-right:1.5px solid var(--line)}.pbody{flex:1;align-self:center}}
+/* Hide the injected "Powered by Netlify" badge on this page. */
+#nl-badge-frame{display:none!important;visibility:hidden!important;opacity:0!important;pointer-events:none!important;width:0!important;height:0!important}
 
 .join{background:var(--gold);color:#16243A;padding-block:56px}
 .join .inner{display:grid;grid-template-columns:.9fr 1.1fr;gap:32px;align-items:start}
