@@ -1,0 +1,116 @@
+/* The information pages (privacy, terms, refunds, delete data, contact, institute payment):
+   the same colours, fonts, header and footer as the home page (index.html), so the whole site looks like one. */
+:root{
+  --ink:#16243A; --paper:#F6F3EC; --card:#FFFFFF; --navy:#1F3A5F; --gold:#F2B134; --muted:#5B6678; --line:#E2DCCD; --ok:#1D6B33; --bad:#B3261E;
+  --head:#1F3A5F; --link:#1F3A5F;
+  --display:'Baloo 2','Nirmala UI',system-ui,sans-serif; --body:'Mukta','Nirmala UI',system-ui,sans-serif;
+  padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px);
+}
+@media (prefers-color-scheme: dark){:root{
+  --ink:#ECE8DF; --paper:#11161F; --card:#1A2130; --navy:#1A3456; --gold:#F2B134; --muted:#A3ABB8; --line:#2A3345; --ok:#6FD08C; --bad:#FF8A80;
+  --head:#ECE8DF; --link:#A9C7F2; color-scheme:dark}}
+
+*,*::before,*::after{box-sizing:border-box}
+html{-webkit-text-size-adjust:100%}
+body{margin:0;background:var(--paper);color:var(--ink);font:400 18px/1.6 var(--body)}
+img{max-width:100%}
+[hidden]{display:none!important}
+.wrap{max-width:1040px;margin:0 auto;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px))}
+h1,h2,h3{font-family:var(--display);line-height:1.15;text-wrap:balance;margin:0}
+p{margin:0}
+:focus-visible{outline:3px solid var(--gold);outline-offset:2px}
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}
+
+/* Header: the logo, and the way back to the home page. */
+header.top{padding-block:20px}
+.toprow{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}
+.brand{display:flex;align-items:center;gap:10px;font-family:var(--display);font-weight:800;font-size:24px;color:inherit;text-decoration:none}
+.mark{width:40px;height:40px;flex:none;color:var(--navy)}
+@media (prefers-color-scheme: dark){.mark{color:#fff}}
+.btn{display:inline-flex;align-items:center;gap:8px;border-radius:999px;padding:12px 22px;font:700 17px var(--body);border:0;cursor:pointer;text-decoration:none}
+.btn.primary{background:var(--gold);color:#16243A}
+.btn.ghost{background:transparent;color:var(--ink);border:2px solid var(--line)}
+.btn.ghost:hover{border-color:var(--ink)}
+.toprow .btn{padding:8px 18px;font-size:16px}
+
+/* Page heading: small label, big title with the gold bar under it, and the date. */
+.doc{max-width:820px;padding-bottom:72px}
+.doc.narrow{max-width:620px}
+/* On the reading pages the header lines up with the text column (the footer stays full width, like the home page). */
+body.p-doc header.top .wrap{max-width:820px}
+body.p-narrow header.top .wrap{max-width:620px}
+.doc-head{padding-block:28px 12px}
+.eyebrow{font-weight:700;letter-spacing:.08em;text-transform:uppercase;font-size:13px;color:var(--muted)}
+.doc-head h1{font-size:clamp(34px,5.4vw,54px);font-weight:800;margin-top:8px}
+.doc-head h1::after{content:"";display:block;width:56px;height:5px;border-radius:3px;margin-top:14px;background:var(--gold)}
+.doc-head .updated,.doc-head .intro{color:var(--muted);font-size:17px;margin-top:14px}
+.doc-head .intro{line-height:1.7}
+.doc-head .intro strong{color:var(--ink)}
+
+/* Text */
+.doc-body{font-size:17.5px;line-height:1.75}
+.doc-body h2{font-size:clamp(23px,3vw,30px);font-weight:800;color:var(--head);margin:44px 0 10px}
+.doc-body h3{font-size:20px;color:var(--head);margin:28px 0 6px}
+.doc-body p,.doc-body ul,.doc-body ol{margin-top:0;margin-bottom:14px}
+.doc-body ul,.doc-body ol{padding-left:1.35em}
+.doc-body li{margin:.3em 0}
+.doc-body li::marker{color:var(--gold)}
+.doc-body a,.small a{color:var(--link);text-decoration:underline;text-decoration-color:var(--gold);text-decoration-thickness:2px;text-underline-offset:3px;overflow-wrap:anywhere}
+.doc-body a:hover,.small a:hover{text-decoration-color:currentColor}
+.doc-body strong{color:var(--ink)}
+.doc-body code{background:rgba(127,127,127,.16);padding:1px 6px;border-radius:6px;font-size:.92em}
+.doc-body .note,.note{background:rgba(242,177,52,.16);border-left:5px solid var(--gold);border-radius:0 14px 14px 0;padding:14px 18px;margin-bottom:18px}
+.tablewrap{overflow-x:auto;background:var(--card);border:1.5px solid var(--line);border-radius:14px;margin:0 0 14px}
+.doc-body table{display:table;width:100%;border-collapse:collapse;font-size:16px;margin:0}
+.doc-body th,.doc-body td{text-align:left;padding:10px 14px;border-bottom:1px solid var(--line);vertical-align:top;min-width:120px}
+.doc-body tr:last-child th,.doc-body tr:last-child td{border-bottom:0}
+.doc-body th{background:rgba(31,58,95,.07);font-weight:700}
+@media (prefers-color-scheme: dark){.doc-body th{background:rgba(255,255,255,.06)}}
+
+/* Institute payment form (pay.html) */
+form.card{background:var(--card);border:1.5px solid var(--line);border-radius:18px;padding:22px;display:grid;gap:14px;margin-top:8px}
+label{display:grid;gap:4px;font-weight:700;font-size:15px}
+input,select,textarea{min-width:0;max-width:100%;width:100%;font:400 17px var(--body);padding:10px 12px;border-radius:10px;border:1.5px solid var(--line);background:var(--paper);color:var(--ink)}
+input:focus,select:focus{outline:3px solid var(--gold);outline-offset:1px;border-color:var(--gold)}
+form.card button[type=submit]{font:700 18px var(--body);padding:13px 22px;border:0;border-radius:999px;background:var(--gold);color:#16243A;cursor:pointer}
+form.card button[type=submit]:disabled{opacity:.6;cursor:wait}
+.msg{font-weight:700;font-size:15px;padding:12px 14px;border-radius:12px}
+.msg.ok{background:rgba(29,107,51,.12);color:var(--ok)}
+.msg.err{background:rgba(179,38,30,.12);color:var(--bad)}
+.small{color:var(--muted);font-size:14.5px;line-height:1.55}
+
+/* Footer: the same dark footer as the home page (brand, links, contact), without the language buttons. */
+footer.ft{position:relative;background:#0F1B2D;color:#C6D0DF;font-size:15.5px}
+footer.ft::before{content:"";display:block;height:5px;background:linear-gradient(90deg,var(--gold),#F7D488 50%,var(--gold))}
+.ft-top{display:grid;grid-template-columns:1.6fr .9fr .9fr 1.3fr;gap:40px;padding-block:52px 34px}
+.ft-top>*{min-width:0}
+.ft .brand{color:#fff;font-size:27px}
+.ft .mark{color:#fff}
+.ft-brand p{margin-top:14px;max-width:36ch;line-height:1.6}
+.ft-exams{display:flex;flex-wrap:wrap;gap:6px;margin-top:16px}
+.ft-exams span{border:1px solid rgba(255,255,255,.2);border-radius:999px;padding:2px 12px;font-size:13px;font-weight:700;color:#fff;letter-spacing:.04em}
+.ft a.ft-store{display:inline-flex;align-items:center;gap:12px;margin-top:20px;border-radius:14px;padding:9px 18px 9px 14px;background:#fff;color:#16243A;text-decoration:none}
+.ft-store svg{width:24px;height:24px;flex:none}
+.ft-store small{display:block;font-size:11px;line-height:1.2;color:#5B6678}
+.ft-store b{display:block;font-size:15.5px;line-height:1.2}
+.ft h4{font:800 13px var(--body);letter-spacing:.14em;text-transform:uppercase;color:#fff;margin:0 0 16px}
+.ft ul{list-style:none;margin:0;padding:0;display:grid;gap:11px}
+.ft a{color:#C6D0DF;text-decoration:none;overflow-wrap:anywhere}
+.ft a:hover{color:#fff;text-decoration:underline;text-underline-offset:4px}
+.ft a.ft-mail{display:inline-flex;align-items:center;gap:9px;color:#fff;font-weight:700}
+.ft-mail svg{width:19px;height:19px;flex:none;color:var(--gold)}
+.ft .note{font-size:14px;line-height:1.55;color:#9FADC2;overflow-wrap:anywhere;background:none;border:0;border-radius:0;padding:0;margin:0}
+.ft-bottom{border-top:1px solid rgba(255,255,255,.12);padding-block:18px 30px;display:flex;flex-wrap:wrap;gap:10px 24px;justify-content:space-between;align-items:center;font-size:14px;color:#9FADC2}
+.ft-made{font-weight:600;color:#fff}
+.ft a.ft-up{display:inline-flex;align-items:center;gap:6px;color:#fff;font-weight:700}
+.ft .ic{width:1em;height:1em;flex:none;vertical-align:-.14em}
+@media (max-width:900px){.ft-top{grid-template-columns:1fr 1fr}.ft-brand{grid-column:1/-1}}
+@media (max-width:520px){.ft-top{grid-template-columns:1fr;gap:30px;padding-block:38px 22px}}
+/* Touch screens: every link and button is at least 44px tall. */
+@media (pointer:coarse),(max-width:760px){
+  .ft ul{gap:0}
+  .ft ul a,.ft a.ft-up{display:inline-flex;align-items:center;min-height:44px}
+  .ft .note{padding-top:8px}
+  .toprow .btn{min-height:44px}
+}
+@media (max-width:520px){body{font-size:17px}.doc-body{font-size:17px}.brand{font-size:22px}}

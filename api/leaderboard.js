@@ -44,7 +44,7 @@ function cleanNick(s) {
 }
 
 const NOTE_MAX = 80;              // letters in a note
-const NOTE_LIVE_MS = 24 * HOUR;   // a note is shown for this long after it was saved; never while its writer is studying
+const NOTE_LIVE_MS = 24 * HOUR;   // a note is shown to everyone for this long after it was saved
 const BAD_WORDS = /^(fuck\w*|shit\w*|bitch\w*|cunt\w*|dick\w*|porn\w*|sex|sexy|nazi\w*|rape\w*|asshole\w*|bastard\w*|slut\w*|whore\w*|madarchod|bhosd\w*|chutiya\w*|gaand|gand|lund|randi|harami)$/i;
 const BAD_RUN = /(fuck|shit|cunt|bitch|madarchod|chutiya|asshole|porn|nazi)/i;
 /**
@@ -169,9 +169,9 @@ function view(all, hash, period, now = Date.now()) {
     || a.e.nick.toLowerCase().localeCompare(b.e.nick.toLowerCase()) || (a.e.hash < b.e.hash ? -1 : 1));
   let prev = -1, rank = 0;
   rows.forEach((r, i) => { if (r.minutes !== prev) { rank = i + 1; prev = r.minutes; } r.rank = rank; });
-  // A note is shown for 24 hours after it was saved, and not at all while its writer is studying.
+  // A note is shown to everyone for 24 hours after it was saved, whether or not its writer is studying.
   const noteOn = (r) => !!r.e.note && r.e.noteAt > 0 && now - r.e.noteAt < NOTE_LIVE_MS;
-  const shape = (r) => ({ rank: r.rank, nick: r.e.nick, cc: r.e.cc, note: noteOn(r) && !r.w.studying ? r.e.note : "", minutes: r.minutes, live: r.w.studying, h: r.w.h, d: r.w.d, w: r.w.w, m: r.w.m });
+  const shape = (r) => ({ rank: r.rank, nick: r.e.nick, cc: r.e.cc, note: noteOn(r) ? r.e.note : "", minutes: r.minutes, live: r.w.studying, h: r.w.h, d: r.w.d, w: r.w.w, m: r.w.m });
   const mine = rows.find((r) => r.e.hash === hash);
   return {
     period,

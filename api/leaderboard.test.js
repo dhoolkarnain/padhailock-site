@@ -165,7 +165,7 @@ test("bad nicknames are refused", async () => {
   assert.equal(r.code, 400);
 });
 
-test("a note goes live for 24 hours, is hidden while its writer studies, and survives heartbeats", async () => {
+test("a note is shown to everyone for 24 hours, also while its writer studies, and survives heartbeats", async () => {
   reset();
   const t0 = Date.now();
   await post(dev(5), "Asha", { note: "JEE 2027 - 8 hrs a day!" });
@@ -178,14 +178,14 @@ test("a note goes live for 24 hours, is hidden while its writer studies, and sur
   r = await call("GET", { device: dev(5), period: "w" });
   assert.equal(r.j.top[0].note, "JEE 2027 - 8 hrs a day!");
   assert.ok(r.j.me.noteUntil <= Date.now() + 24 * HOUR);
-  // Studying now: the note is not shown to anyone, and comes back when the session ends.
+  // Studying now: everyone still sees the note (the row also says "studying now").
   const now = Date.now();
   await post(dev(5), "Asha", { quiet: true, live: now - 5 * MIN });
   r = await call("GET", { device: dev(6), period: "w" });
   assert.equal(r.j.top[0].live, true);
-  assert.equal(r.j.top[0].note, "");
+  assert.equal(r.j.top[0].note, "JEE 2027 - 8 hrs a day!");
   r = await call("GET", { device: dev(5), period: "w" });
-  assert.equal(r.j.me.noteText, "JEE 2027 - 8 hrs a day!");   // the writer's own box still has it
+  assert.equal(r.j.me.noteText, "JEE 2027 - 8 hrs a day!");   // and the writer's own box has it
   await post(dev(5), "Asha", { quiet: true, live: null });
   // live is judged by how recently the phone reported; move the record's clock instead of waiting
   const e = lb.view([{ hash: "h1", nick: "A", cc: "IN", note: "hi there", noteAt: now, at: now, s: [], live: null }], "", "w", now);
