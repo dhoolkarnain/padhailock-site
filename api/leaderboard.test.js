@@ -164,3 +164,49 @@ test("bad nicknames are refused", async () => {
   const r = await post(dev(4), "x");
   assert.equal(r.code, 400);
 });
+
+test("a note goes live for 24 hours, is hidden while its writer studies, and survives heartbeats", async () => {
+  reset();
+  const t0 = Date.now();
+  await post(dev(5), "Asha", { note: "JEE 2027 - 8 hrs a day!" });
+  let r = await call("GET", { device: dev(5), period: "w" });
+  assert.equal(r.j.top[0].note, "JEE 2027 - 8 hrs a day!");
+  assert.equal(r.j.me.noteText, "JEE 2027 - 8 hrs a day!");
+  assert.ok(r.j.me.noteUntil >= t0 + 24 * HOUR && r.j.me.noteUntil <= Date.now() + 24 * HOUR);
+  await post(dev(5), "Asha", { quiet: true });                 // a heartbeat sends no note: it stays, and its 24 hours do not restart
+  await post(dev(5), "Asha", {});                              // an older app
+  r = await call("GET", { device: dev(5), period: "w" });
+  assert.equal(r.j.top[0].note, "JEE 2027 - 8 hrs a day!");
+  assert.ok(r.j.me.noteUntil <= Date.now() + 24 * HOUR);
+  // Studying now: the note is not shown to anyone, and comes back when the session ends.
+  const now = Date.now();
+  await post(dev(5), "Asha", { quiet: true, live: now - 5 * MIN });
+  r = await call("GET", { device: dev(6), period: "w" });
+  assert.equal(r.j.top[0].live, true);
+  assert.equal(r.j.top[0].note, "");
+  r = await call("GET", { device: dev(5), period: "w" });
+  assert.equal(r.j.me.noteText, "JEE 2027 - 8 hrs a day!");   // the writer's own box still has it
+  await post(dev(5), "Asha", { quiet: true, live: null });
+  // live is judged by how recently the phone reported; move the record's clock instead of waiting
+  const e = lb.view([{ hash: "h1", nick: "A", cc: "IN", note: "hi there", noteAt: now, at: now, s: [], live: null }], "", "w", now);
+  assert.equal(e.top[0].note, "hi there");
+  const later = lb.view([{ hash: "h1", nick: "A", cc: "IN", note: "hi there", noteAt: now, at: now, s: [], live: null }], "", "w", now + 24 * HOUR + 1);
+  assert.equal(later.top[0].note, "");                          // gone after 24 hours
+  await post(dev(5), "Asha", { note: "" });                    // the student clears it
+  r = await call("GET", { device: dev(5), period: "w" });
+  assert.equal(r.j.top[0].note, "");
+  assert.equal(r.j.me.noteUntil, 0);
+});
+
+test("notes: 80 characters at most, any language, nothing rude", async () => {
+  const ok = ["Revising Gandhi chapter", "मैं रोज़ पढ़ता हूँ", "படிக்கிறேன்", "a".repeat(80), "  spaced   out  "];
+  ok.forEach((n) => assert.notEqual(lb.cleanNote(n), null, n));
+  assert.equal(lb.cleanNote("  spaced   out  "), "spaced out");
+  const bad = ["a".repeat(81), "visit http://x.co <b>", "you are a f u c k", "what the fuck", "Sexy time", "😀 emoji"];
+  bad.forEach((n) => assert.equal(lb.cleanNote(n), null, n));
+  assert.equal(lb.cleanNote(undefined), "");
+  reset();
+  const r = await post(dev(6), "Ben", { note: "what the fuck" });
+  assert.equal(r.code, 400);
+  assert.equal((await call("GET", { device: dev(6) })).j.total, 0);
+});

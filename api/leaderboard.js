@@ -42,6 +42,24 @@ function cleanNick(s) {
   if (!/^[A-Za-z0-9 _-]{2,16}$/.test(n) || BAD.test(n.replace(/[ _-]/g, ""))) return null;
   return n;
 }
+
+const NOTE_MAX = 80;              // letters in a note
+const NOTE_LIVE_MS = 24 * HOUR;   // a note is shown for this long after it was saved; never while its writer is studying
+const BAD_WORDS = /^(fuck\w*|shit\w*|bitch\w*|cunt\w*|dick\w*|porn\w*|sex|sexy|nazi\w*|rape\w*|asshole\w*|bastard\w*|slut\w*|whore\w*|madarchod|bhosd\w*|chutiya\w*|gaand|gand|lund|randi|harami)$/i;
+const BAD_RUN = /(fuck|shit|cunt|bitch|madarchod|chutiya|asshole|porn|nazi)/i;
+/**
+ * A short line shown under the nickname: up to 80 characters, any language, letters, digits, spaces and . , ! ? ' - : ( ) & + only,
+ * nothing rude (whole words, so "Gandhi" is fine). "" means no note; null means refused.
+ */
+function cleanNote(s) {
+  if (s === undefined || s === null) return "";
+  const n = String(s).normalize("NFC").trim().replace(/\s+/g, " ");
+  if (!n) return "";
+  if ([...n].length > NOTE_MAX || !/^[\p{L}\p{M}\p{N} .,!?'’:()&+-]+$/u.test(n)) return null;
+  const words = n.toLowerCase().split(/[^\p{L}\p{N}]+/u).filter(Boolean);
+  if (words.some((w) => BAD_WORDS.test(w)) || BAD_RUN.test(n.replace(/[^\p{L}]/gu, ""))) return null;
+  return n;
+}
 const cleanCc = (s) => (/^[A-Za-z]{2}$/.test(String(s || "")) ? String(s).toUpperCase() : "XX");
 const periodOf = (s) => (PERIODS[s] ? s : "w");
 
@@ -95,7 +113,7 @@ function parseExact(key, j) {
   if (!hash || !j || typeof j.nick !== "string" || !Array.isArray(j.s)) return null;
   const s = j.s.filter((x) => Array.isArray(x) && Number.isFinite(x[0]) && Number.isFinite(x[1]) && x[1] > x[0]).sort((p, q) => p[0] - q[0]);
   const live = j.live && Number.isFinite(j.live.from) && Number.isFinite(j.live.upTo) ? { from: j.live.from, upTo: j.live.upTo } : null;
-  return { hash, nick: j.nick, cc: j.cc || "XX", at: Number(j.at) || 0, exact: true, s, live, pathname: key };
+  return { hash, nick: j.nick, cc: j.cc || "XX", note: typeof j.note === "string" ? j.note : "", noteAt: Number(j.noteAt) || 0, at: Number(j.at) || 0, exact: true, s, live, pathname: key };
 }
 
 let cache = { at: 0, all: null };
@@ -151,7 +169,9 @@ function view(all, hash, period, now = Date.now()) {
     || a.e.nick.toLowerCase().localeCompare(b.e.nick.toLowerCase()) || (a.e.hash < b.e.hash ? -1 : 1));
   let prev = -1, rank = 0;
   rows.forEach((r, i) => { if (r.minutes !== prev) { rank = i + 1; prev = r.minutes; } r.rank = rank; });
-  const shape = (r) => ({ rank: r.rank, nick: r.e.nick, cc: r.e.cc, minutes: r.minutes, live: r.w.studying, h: r.w.h, d: r.w.d, w: r.w.w, m: r.w.m });
+  // A note is shown for 24 hours after it was saved, and not at all while its writer is studying.
+  const noteOn = (r) => !!r.e.note && r.e.noteAt > 0 && now - r.e.noteAt < NOTE_LIVE_MS;
+  const shape = (r) => ({ rank: r.rank, nick: r.e.nick, cc: r.e.cc, note: noteOn(r) && !r.w.studying ? r.e.note : "", minutes: r.minutes, live: r.w.studying, h: r.w.h, d: r.w.d, w: r.w.w, m: r.w.m });
   const mine = rows.find((r) => r.e.hash === hash);
   return {
     period,
@@ -159,7 +179,8 @@ function view(all, hash, period, now = Date.now()) {
     endsAt: new Date(now + PERIODS[period].ms).toISOString(),
     total: rows.length,
     top: rows.slice(0, MAX_ROWS).map((r) => ({ ...shape(r), me: r.e.hash === hash })),
-    me: mine ? { ...shape(mine) } : null,
+    // My own note is always returned to me (so the box can show it), with when it stops being shown.
+    me: mine ? { ...shape(mine), noteText: noteOn(mine) ? mine.e.note : "", noteUntil: noteOn(mine) ? mine.e.noteAt + NOTE_LIVE_MS : 0 } : null,
   };
 }
 
@@ -231,8 +252,19 @@ module.exports = async (req, res) => {
       // The exact format: the times of the sessions, so every window is counted correctly whenever the board is read.
       const { s, live } = cleanSessions(b, now);
       const path = `lb3/${hash}`;
-      const had = !!(await getJson(path));
-      await put(path, JSON.stringify({ nick, cc: cleanCc(b.cc), at: now, s, live }));
+      const prev = await getJson(path);
+      const had = !!prev;
+      // Only a phone that is saving a note sends one: it goes live now for 24 hours (even if the words are the same as before).
+      // Every other post (a heartbeat, an older app) leaves the note and its time as they were; one that sends "" removes it.
+      let note = prev && typeof prev.note === "string" ? prev.note : "";
+      let noteAt = prev ? Number(prev.noteAt) || 0 : 0;
+      if (b.note !== undefined) {
+        const c = cleanNote(b.note);
+        if (c === null) return res.status(400).json({ error: "Note: up to 80 letters, nothing rude." });
+        note = c; noteAt = c ? now : 0;
+      }
+      if (note && now - noteAt >= NOTE_LIVE_MS) { note = ""; noteAt = 0; }   // not kept once it has stopped being shown
+      await put(path, JSON.stringify({ nick, cc: cleanCc(b.cc), note, noteAt, at: now, s, live }));
       clearCache();
       if (b.quiet && had) return res.status(200).json({ ok: true, now });   // a heartbeat: nothing to draw, nothing to tidy
       // First time in this format (or the page asking for the board): retire my older files and anyone nobody has updated for over a month.
@@ -261,4 +293,4 @@ module.exports = async (req, res) => {
     return res.status(500).json({ error: "The leaderboard couldn't load. Please try again." });
   }
 };
-module.exports.parseLegacy = parseLegacy; module.exports.cleanSessions = cleanSessions; module.exports.windowsOf = windowsOf; module.exports.parseExact = parseExact; module.exports._clearCache = clearCache; module.exports.mondayOf = mondayOf; module.exports.cleanNick = cleanNick; module.exports.parse = parse; module.exports.view = view; module.exports.totals = totals;
+module.exports.parseLegacy = parseLegacy; module.exports.cleanSessions = cleanSessions; module.exports.windowsOf = windowsOf; module.exports.parseExact = parseExact; module.exports._clearCache = clearCache; module.exports.mondayOf = mondayOf; module.exports.cleanNick = cleanNick; module.exports.cleanNote = cleanNote; module.exports.parse = parse; module.exports.view = view; module.exports.totals = totals;
